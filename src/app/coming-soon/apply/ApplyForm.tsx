@@ -26,7 +26,7 @@ export default function ApplyForm() {
       <div role="status" className={styles.card}>
         <h2>Application received</h2>
         <p>Thank you. We will contact you on the phone number you gave.</p>
-        <Link href="/coming-soon" className={styles.button}>
+        <Link href="/" className={styles.button}>
           Back
         </Link>
       </div>
