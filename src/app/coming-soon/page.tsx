@@ -11,9 +11,9 @@ const montserrat = Montserrat({ subsets: ['latin'], display: 'swap' });
 export const metadata: Metadata = { title: { absolute: 'Coming Soon | Ñkaudua' } };
 
 // Change this to the real launch moment. +01:00 is Nigerian time (WAT).
-const LAUNCH_DATE = '2027-01-01T00:00:00+01:00';
+const LAUNCH_DATE = '2026-12-21T19:32:00+01:00';
 
-const TAGLINE = ['Your market runs are', 'about to get easier', 'in Uyo.'];
+const TAGLINE = ['Your market runs are', 'about to get easier in'];
 
 export default function ComingSoonPage() {
   let letter = 0;

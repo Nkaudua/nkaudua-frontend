@@ -13,7 +13,7 @@ export default function ApplyPage() {
     <main className={`${montserrat.className} ${styles.screen}`}>
       <Link href="/" className={styles.back}>← Back</Link>
       <h1>Become an agent</h1>
-      <p>Help people in Uyo with their market runs. Tell us about yourself.</p>
+      <p>Help people with their market runs. Tell us about yourself.</p>
       <ApplyForm />
     </main>
   );

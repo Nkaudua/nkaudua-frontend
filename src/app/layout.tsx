@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Ñkaudua',
-  description: 'Your market runs are about to get easier in Uyo.',
+  description: 'Your market runs are about to get easier.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

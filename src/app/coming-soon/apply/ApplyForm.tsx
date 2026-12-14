@@ -54,7 +54,7 @@ export default function ApplyForm() {
       <Field label="Email (optional)" name="email" errors={errors}>
         <input name="email" type="email" autoComplete="email" maxLength={100} />
       </Field>
-      <Field label="Where in Uyo do you live?" name="area" errors={errors}>
+      <Field label="Where do you live?" name="area" errors={errors}>
         <input name="area" maxLength={100} />
       </Field>
       <Field label="Which markets do you know well?" name="markets" errors={errors}>
