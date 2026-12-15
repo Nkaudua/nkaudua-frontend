@@ -1,5 +1,26 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = {};
+/* Until launch, the only public page is the coming-soon page: "/" shows it and
+   every store page sends visitors back to it.
+   To open the store, set LAUNCHED=true (in Vercel: Settings > Environment
+   Variables) and redeploy.
+   `next dev` always behaves as launched so the store can be built locally while
+   the coming-soon page is live in production. Visit /coming-soon to see it. */
+const launched = process.env.LAUNCHED === 'true' || process.env.NODE_ENV === 'development';
+
+/* Secret preview: visiting /preview?key=<PREVIEW_KEY> sets a cookie that bypasses
+   the coming-soon lock for that browser (see src/app/preview/route.ts). */
+const previewKey = process.env.PREVIEW_KEY;
+const locked = previewKey ? [{ type: 'cookie' as const, key: 'nk_preview', value: previewKey }] : [];
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    return launched ? [] : { beforeFiles: [{ source: '/', destination: '/coming-soon', missing: locked }], afterFiles: [], fallback: [] };
+  },
+  async redirects() {
+    if (launched) return [];
+    return [{ source: '/:path((?!coming-soon|preview|_next|images|favicon\\.ico|icon\\.png|apple-icon\\.png).+)', destination: '/', permanent: false, missing: locked }];
+  },
+};
 
 export default nextConfig;
