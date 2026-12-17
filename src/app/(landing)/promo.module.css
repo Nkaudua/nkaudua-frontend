@@ -1,0 +1,20 @@
+.steam {
+  position: absolute;
+  width: 28px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.6), transparent);
+  filter: blur(7px);
+  opacity: 0;
+  animation: rise 3.4s ease-in infinite;
+}
+@keyframes rise {
+  0% { transform: translateY(0) scaleX(1); opacity: 0; }
+  30% { opacity: 0.75; }
+  100% { transform: translateY(-56px) scaleX(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steam { animation: none; }
+}
+.card:hover .photo { transform: scale(1.05); }
+.photo { transition: transform 0.5s ease; }

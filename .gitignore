@@ -8,13 +8,3 @@ next-env.d.ts
 
 # agent applications contain personal details
 /data/
-
-# store: not published until launch
-/src/app/(store)/
-/src/app/admin/
-/src/app/preview/
-/src/components/
-/public/images/*
-!/public/images/nkaudua-wordmark.png
-/src/lib/orders.ts
-/src/lib/format.ts

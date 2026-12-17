@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+/* These folders are git-ignored until launch, and Tailwind skips ignored files, so list them. */
+@source "./(store)";
+@source "./(landing)";
+@source "./admin";
+@source "../components";
+
 /* Ñkaudua design tokens */
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
