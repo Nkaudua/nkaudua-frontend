@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { ListChecks, MapPin, Menu, Search, ShoppingCart } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ListChecks, MapPin, Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { useMarketList } from '@/components/market/useMarketList';
 import Logo from '@/components/Logo';
 import { useCart } from '@/context/CartContext';
@@ -14,11 +14,31 @@ const links = [
   { href: '/track', label: 'Track Order' },
 ];
 
+const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/#contact', label: 'Contact' }];
+
 export default function TopBar() {
   const router = useRouter();
   const { count, ready } = useCart();
   const list = useMarketList();
   const [q, setQ] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
 
   return (
     <header className="bg-gradient-to-b from-brand-700 to-brand-800 pb-14 pt-4 text-white md:pb-16">
@@ -36,9 +56,27 @@ export default function TopBar() {
 
       <div className="mt-3.5 flex items-center gap-2.5 md:mt-4 md:gap-4">
         <div className="mr-4 hidden flex-none md:block"><Logo light /></div>
-        <Link href="/shop" aria-label="Browse all products" className="md:hidden grid size-11 flex-none place-items-center rounded-xl bg-white/15 transition hover:bg-white/25">
-          <Menu size={22} />
-        </Link>
+        <div ref={menu} className="relative flex-none md:hidden">
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="top-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="grid size-11 place-items-center rounded-xl bg-white/15 transition hover:bg-white/25"
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+          {menuOpen && (
+            <nav id="top-menu" aria-label="Menu" className="absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-lift">
+              {menuLinks.map((l) => (
+                <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink-2 hover:bg-brand-50 hover:text-brand-800">
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
         <form
           role="search"
           className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-white pl-3.5 pr-1 text-ink md:h-12 md:max-w-[680px]"
