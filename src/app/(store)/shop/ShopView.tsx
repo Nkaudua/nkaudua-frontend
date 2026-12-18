@@ -1,8 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
+import Dropdown from '@/components/Dropdown';
 import ProductCard from '@/components/ProductCard';
 import { CATEGORIES, MAX_PRICE, PRODUCTS, type CategoryId } from '@/lib/products';
 import { cn, naira } from '@/lib/format';
@@ -72,6 +74,17 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
 
   const inCount = PRODUCTS.filter((p) => p.inStock).length;
 
+  const chooseCategory = (id?: CategoryId) => {
+    const cats = id ? [id] : [];
+    setDraft((f) => ({ ...f, cats }));
+    setApplied((f) => ({ ...f, cats }));
+    // Keep the address in step, so a refresh or a shared link opens the same type.
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('cat', id);
+    else url.searchParams.delete('cat');
+    window.history.replaceState(null, '', url);
+  };
+
   return (
     <>
       {/* Banner */}
@@ -85,6 +98,36 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
           <p className="mt-1.5 text-lg font-bold text-ink-2">Fresh, Healthy &amp; Nutritious</p>
         </div>
       </section>
+
+      {/* Chicken types */}
+      <nav aria-label="Chicken types" className="container-ff pt-5">
+        <ul className="flex gap-2.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {[{ id: undefined, name: 'All Chicken', image: undefined }, ...CATEGORIES].map((c) => {
+            const on = c.id ? applied.cats.includes(c.id) : applied.cats.length === 0;
+            return (
+              <li key={c.name} className="flex-none">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => chooseCategory(c.id)}
+                  className={cn(
+                    'flex h-12 items-center gap-2 whitespace-nowrap rounded-full border pr-4 text-[13.5px] font-semibold transition active:scale-[0.97]',
+                    c.image ? 'pl-1.5' : 'pl-4',
+                    on ? 'border-brand-800 bg-brand-800 text-white' : 'border-line bg-white text-ink-2 hover:border-brand-500',
+                  )}
+                >
+                  {c.image && (
+                    <span className="relative size-9 overflow-hidden rounded-full">
+                      <Image src={c.image} alt="" fill sizes="36px" className="object-cover" />
+                    </span>
+                  )}
+                  {c.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
       <div className="container-ff grid grid-cols-[240px_1fr] gap-[26px] pb-[50px] pt-[26px] max-[900px]:grid-cols-1">
         {/* Filters */}
@@ -148,24 +191,19 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
 
         {/* Results */}
         <section aria-label="Products">
-          <div className="mb-[18px] flex items-center justify-between gap-3">
+          <div className="mb-[18px] flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
             <div className="flex items-center gap-3">
               <button type="button" className="btn-outline hidden px-3.5 py-2 text-sm max-[900px]:inline-flex" onClick={() => setShowFilters((v) => !v)}>
                 <SlidersHorizontal size={16} /> Filters
               </button>
-              <p className="text-sm text-muted">
+              <p className={cn('text-sm text-muted', !query && 'whitespace-nowrap')}>
                 {query ? <>Results for “{query}”: </> : null}
                 {results.length} product{results.length === 1 ? '' : 's'}
               </p>
             </div>
-            <label className="inline-flex items-center gap-1.5 rounded-[10px] bg-card px-3 text-[13.5px] shadow-card">
-              Sort by:
-              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="cursor-pointer bg-transparent py-2.5 font-semibold outline-none">
-                {Object.entries(SORTS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
-              </select>
-            </label>
+            <div className="ml-auto">
+              <Dropdown label="Sort by" value={sort} options={SORTS} onChange={setSort} />
+            </div>
           </div>
 
           {results.length ? (

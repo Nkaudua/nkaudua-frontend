@@ -33,7 +33,7 @@ export interface Product {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'live', name: 'Live Chicken', tagline: 'Healthy & Strong', image: '/images/cat-live.jpg' },
+  { id: 'live', name: 'Live Chicken', tagline: 'Healthy & Strong', image: '/images/cat-live-v2.jpg' },
   { id: 'dressed', name: 'Dressed Chicken', tagline: 'Clean & Fresh', image: '/images/cat-dressed.jpg' },
   { id: 'frozen', name: 'Frozen Chicken', tagline: 'Longer Freshness', image: '/images/cat-frozen.jpg' },
   { id: 'processed', name: 'Processed Cuts', tagline: 'Convenient Packs', image: '/images/cat-processed.jpg' },
@@ -85,7 +85,8 @@ export const PRODUCTS: Product[] = [
   {
     id: 'live-broiler', name: 'Live Broiler', category: 'live', price: 9000, unit: 'bird',
     rating: 4.6, reviews: 320, reviewsLabel: '300+', inStock: true, stock: 80, popularity: 80,
-    image: '/images/cat-live.jpg',
+    image: '/images/live-chicken.jpg',
+    cardImage: '/images/live-chicken-wide.jpg',
     short: 'Healthy, well-fed live broiler, ready for your celebration.',
     description: 'Farm-raised broilers, vaccinated and well cared for, delivered live to you.',
     highlights: LIVE,
@@ -93,7 +94,7 @@ export const PRODUCTS: Product[] = [
   {
     id: 'live-old-layer', name: 'Live Old Layer', category: 'live', price: 6000, unit: 'bird',
     rating: 4.5, reviews: 210, reviewsLabel: '200+', inStock: true, stock: 70, popularity: 70,
-    image: '/images/cat-live.jpg',
+    image: '/images/cat-live-v2.jpg',
     short: 'Firm, flavourful old layer, the classic choice for native soups.',
     description: 'Mature layers with firm, tasty meat, delivered live from our partner farms.',
     highlights: LIVE,
@@ -101,7 +102,8 @@ export const PRODUCTS: Product[] = [
   {
     id: 'live-cockerel', name: 'Live Cockerel', category: 'live', price: 8000, unit: 'bird',
     rating: 4.6, reviews: 150, reviewsLabel: '150+', inStock: true, stock: 60, popularity: 65,
-    image: '/images/cat-live.jpg',
+    image: '/images/live-chicken.jpg',
+    cardImage: '/images/live-chicken-wide.jpg',
     short: 'Strong, healthy cockerel with rich, tasty meat.',
     description: 'Free-range cockerels raised on quality feed and delivered live.',
     highlights: ['Free Range', 'Vaccinated', 'Healthy & Strong'],

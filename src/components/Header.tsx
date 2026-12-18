@@ -109,7 +109,6 @@ export default function Header() {
               </div>
             </div>
             <Link href="/market-list" className={cn(navItem, is('/market-list') && activeItem)}>Market List</Link>
-            <Link href="/#about" className={navItem}>About Us</Link>
             <Link href="/#contact" className={navItem}>Contact</Link>
           </div>
           <Link href="/track" className="btn-pill-green px-[22px] py-2 text-center text-[14.5px] hover:from-brand-600 hover:to-brand-600">
