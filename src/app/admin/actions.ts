@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { isAdmin, signIn, signOut } from '@/lib/admin-auth';
 import { readCatalog, uploadPhoto, writeCatalog } from '@/lib/catalog';
 import { oneAtATime } from '@/lib/lock';
@@ -8,17 +9,17 @@ import { readOrder, writeOrder } from '@/lib/order-store';
 import { STATUSES } from '@/lib/orders';
 import { CATEGORIES, type Product } from '@/lib/products';
 
-export type AdminState = { ok?: boolean; error?: string };
+export type AdminState = { ok?: boolean; error?: string; email?: string };
 
 export async function login(_previous: AdminState, form: FormData): Promise<AdminState> {
-  if (await signIn(String(form.get('password') ?? ''))) return { ok: true };
+  if (await signIn(String(form.get('email') ?? ''), String(form.get('password') ?? ''))) redirect('/admin');
   await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
-  return { error: 'Wrong password.' };
+  return { error: 'Wrong email or password.', email: String(form.get('email') ?? '') };
 }
 
 export async function logout() {
   await signOut();
-  revalidatePath('/admin');
+  redirect('/admin/login');
 }
 
 export async function saveProduct(_previous: AdminState, form: FormData): Promise<AdminState> {
