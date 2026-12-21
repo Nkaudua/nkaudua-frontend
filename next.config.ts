@@ -11,7 +11,9 @@ const launched = process.env.LAUNCHED === 'true' || process.env.NODE_ENV === 'de
 /* Secret preview: visiting /preview?key=<PREVIEW_KEY> sets a cookie that bypasses
    the coming-soon lock for that browser (see src/app/preview/route.ts). */
 const previewKey = process.env.PREVIEW_KEY;
-const locked = previewKey ? [{ type: 'cookie' as const, key: 'nk_preview', value: previewKey }] : [];
+// The staging address always shows the store, with or without LAUNCHED.
+const staging = { type: 'host' as const, value: 'staging-mich14.vercel.app' };
+const locked = [staging, ...(previewKey ? [{ type: 'cookie' as const, key: 'nk_preview', value: previewKey }] : [])];
 
 const nextConfig: NextConfig = {
   async rewrites() {
