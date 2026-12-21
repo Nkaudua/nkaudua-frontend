@@ -63,7 +63,7 @@ export default function ProductCard({ product: p, compact = false }: { product: 
         <span className={cn('font-semibold', compact ? 'text-[13px] text-ink-2' : 'text-sm')}>/ {p.unit}</span>
       </p>
       <div className={compact ? 'mb-2.5 mt-1' : 'mb-3.5 mt-1.5'}>
-        <Stars rating={p.rating} label={p.reviewsLabel} />
+        {p.reviews ? <Stars rating={p.rating} label={p.reviewsLabel} /> : <span className="text-[12px] font-semibold text-muted">New</span>}
       </div>
       <button type="button" className="btn-cart mt-auto" disabled={!p.inStock} onClick={() => add(p.id)}>
         <ShoppingCart size={16} /> Add to Cart

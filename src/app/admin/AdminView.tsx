@@ -2,13 +2,16 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
-  ArrowRight, Boxes, ChevronDown, ClipboardList, Clock, House, Info, LogOut, Package,
-  Receipt, Settings, TrendingUp, Truck, Users, Wallet, type LucideIcon,
+  ArrowRight, Boxes, ClipboardList, Clock, House, Info, LogOut, Package,
+  Pencil, Plus, Receipt, Settings, TrendingUp, Truck, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
-import { MOCK_ORDERS, loadOrders, type Order, type OrderStatus } from '@/lib/orders';
-import { CATEGORIES, PRODUCTS } from '@/lib/products';
+import { STATUSES, type Order, type OrderStatus } from '@/lib/orders';
+import { useProducts } from '@/context/ProductsContext';
+import { CATEGORIES, type Product } from '@/lib/products';
+import { logout, setOrderStatus } from './actions';
+import ProductForm from './ProductForm';
 import { cn, naira } from '@/lib/format';
 
 type Section = 'Dashboard' | 'Products' | 'Orders' | 'Customers' | 'Delivery' | 'Inventory' | 'Analytics' | 'Settings';
@@ -31,39 +34,41 @@ const STATUS_STYLE: Record<OrderStatus, string> = {
   Delivered: 'bg-brand-50 text-brand-700 border-brand-600/25',
 };
 
-/* Mock 30-day sales series (₦ thousands) */
-const SERIES = [12, 18, 15, 19, 23, 18, 21, 19, 25, 22, 27, 24, 26, 31, 28, 30, 27, 33, 36, 31, 35, 38, 34, 37, 40, 36, 39, 42, 41, 47];
-const X_LABELS = ['Apr 1', 'Apr 8', 'Apr 15', 'Apr 22', 'Apr 30'];
+const DAY = 86_400_000;
 
-function SalesChart() {
-  const W = 520, H = 220, pad = { l: 28, r: 10, t: 10, b: 26 };
-  const max = 50;
-  const x = (i: number) => pad.l + (i / (SERIES.length - 1)) * (W - pad.l - pad.r);
+/* Sales for each of the last 30 days, oldest first. */
+function dailySales(orders: Order[]) {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const days = new Array<number>(30).fill(0);
+  for (const o of orders) {
+    const ago = Math.round((today - new Date(o.createdAt).setHours(0, 0, 0, 0)) / DAY);
+    if (ago >= 0 && ago < 30) days[29 - ago] += o.total;
+  }
+  return days;
+}
+
+function SalesChart({ orders }: { orders: Order[] }) {
+  const series = dailySales(orders);
+  const W = 520, H = 220, pad = { l: 40, r: 10, t: 10, b: 26 };
+  const max = Math.max(10_000, ...series);
+  const last = series.length - 1;
+  const x = (i: number) => pad.l + (i / last) * (W - pad.l - pad.r);
   const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const line = SERIES.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const area = `${line} L${x(SERIES.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`;
-  const last = SERIES.length - 1;
+  const line = series.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Sales over the last 30 days, rising from ₦12k to ₦47k per day">
-      <defs>
-        <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#8a1cb0" stopOpacity=".22" />
-          <stop offset="1" stopColor="#8a1cb0" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[0, 10, 20, 30, 40, 50].map((v) => (
-        <g key={v}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#eee6da" />
-          <text x={pad.l - 6} y={y(v) + 3} textAnchor="end" fontSize="9" fill="#9a9a94">{v ? `${v}k` : '0'}</text>
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Sales over the last 30 days: ${naira(series.reduce((s, v) => s + v, 0))} in total, ${naira(series[last])} today`}>
+      {[0, 0.5, 1].map((f) => (
+        <g key={f}>
+          <line x1={pad.l} x2={W - pad.r} y1={y(max * f)} y2={y(max * f)} stroke="#eee6da" />
+          <text x={pad.l - 6} y={y(max * f) + 3} textAnchor="end" fontSize="9" fill="#9a9a94">{f ? `${Math.round((max * f) / 1000)}k` : '0'}</text>
         </g>
       ))}
-      <path d={area} fill="url(#area)" />
+      <path d={`${line} L${x(last)},${H - pad.b} L${x(0)},${H - pad.b} Z`} fill="#8a1cb0" fillOpacity=".12" />
       <path d={line} fill="none" stroke="#8a1cb0" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(last)} cy={y(SERIES[last])} r="4" fill="#8a1cb0" stroke="#fff" strokeWidth="2" />
-      {X_LABELS.map((l, i) => (
-        <text key={l} x={x((i / (X_LABELS.length - 1)) * last)} y={H - 6} textAnchor={i === X_LABELS.length - 1 ? 'end' : 'middle'} fontSize="10" fill="#646a65">{l}</text>
-      ))}
+      <circle cx={x(last)} cy={y(series[last])} r="4" fill="#8a1cb0" stroke="#fff" strokeWidth="2" />
+      <text x={x(0)} y={H - 6} fontSize="10" fill="#646a65">30 days ago</text>
+      <text x={x(last)} y={H - 6} textAnchor="end" fontSize="10" fill="#646a65">Today</text>
     </svg>
   );
 }
@@ -89,18 +94,34 @@ function OrdersTable({ orders }: { orders: Order[] }) {
         <thead className="bg-cream text-xs uppercase tracking-wide text-muted">
           <tr>
             <th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Date</th>
-            <th className="px-4 py-3">Payment</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Items</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th>
           </tr>
         </thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id} className="border-t border-line">
               <td className="px-4 py-3 font-bold">#{o.id}</td>
-              <td className="px-4 py-3">{o.customer.name}</td>
+              <td className="px-4 py-3">
+                {o.customer.name}
+                <span className="block text-xs text-muted">{o.customer.phone} · {o.customer.address}</span>
+                {o.customer.notes && <span className="block text-xs text-muted">Note: {o.customer.notes}</span>}
+              </td>
               <td className="px-4 py-3 text-muted">{new Date(o.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}</td>
-              <td className="px-4 py-3">{o.payment === 'cod' ? 'Cash on Delivery' : 'Online'}</td>
+              <td className="px-4 py-3">{o.lines.map((l) => <span key={l.id} className="block">{l.qty} × {l.name}</span>)}</td>
               <td className="px-4 py-3 font-bold text-brand-800">{naira(o.total)}</td>
-              <td className="px-4 py-3"><StatusPill status={o.status} /></td>
+              <td className="px-4 py-3">
+                <select
+                  aria-label={`Status of order ${o.id}`}
+                  value={o.status}
+                  onChange={async (e) => {
+                    const result = await setOrderStatus(o.id, e.target.value);
+                    if (result.error) window.alert(result.error);
+                  }}
+                  className={cn('cursor-pointer rounded-md border px-2 py-1.5 text-xs font-semibold outline-none', STATUS_STYLE[o.status])}
+                >
+                  {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -110,17 +131,27 @@ function OrdersTable({ orders }: { orders: Order[] }) {
 }
 
 function ProductsTable() {
+  const products = useProducts();
+  // null: closed. {}: adding. {product}: editing.
+  const [form, setForm] = useState<{ product?: Product } | null>(null);
+  const close = useCallback(() => setForm(null), []);
+
   return (
+    <>
+    <div className="mb-3 flex justify-end">
+      <button type="button" className="btn-green" onClick={() => setForm({})}><Plus size={16} /> Add product</button>
+    </div>
+    {form && <ProductForm product={form.product} onClose={close} />}
     <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-cream text-xs uppercase tracking-wide text-muted">
           <tr>
             <th className="px-4 py-3">Product</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Price</th>
-            <th className="px-4 py-3">Stock</th><th className="px-4 py-3">Rating</th>
+            <th className="px-4 py-3">Stock</th><th className="px-4 py-3">Rating</th><th className="px-4 py-3">Edit</th>
           </tr>
         </thead>
         <tbody>
-          {PRODUCTS.map((p) => (
+          {products.map((p) => (
             <tr key={p.id} className="border-t border-line">
               <td className="px-4 py-2.5">
                 <span className="flex items-center gap-3">
@@ -133,30 +164,29 @@ function ProductsTable() {
               <td className="px-4 py-2.5">
                 {p.inStock ? <span className="font-semibold">{p.stock}</span> : <span className="font-semibold text-danger">Out of stock</span>}
               </td>
-              <td className="px-4 py-2.5">★ {p.rating}</td>
+              <td className="px-4 py-2.5">{p.reviews ? `★ ${p.rating}` : 'New'}</td>
+              <td className="px-4 py-2.5">
+                <button type="button" aria-label={`Edit ${p.name}`} onClick={() => setForm({ product: p })} className="grid size-9 place-items-center rounded-lg text-brand-700 hover:bg-brand-50"><Pencil size={16} /></button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
-export default function AdminView() {
+export default function AdminView({ orders, ordersFailed }: { orders: Order[]; ordersFailed: boolean }) {
   const [section, setSection] = useState<Section>('Dashboard');
-  const [local, setLocal] = useState<Order[]>([]);
-  useEffect(() => setLocal(loadOrders()), []);
-
-  const orders = useMemo(() => [...local, ...MOCK_ORDERS], [local]);
-  const localSales = local.reduce((s, o) => s + o.total, 0);
-  const pending = local.filter((o) => o.status === 'Pending').length;
-  const inStock = PRODUCTS.reduce((s, p) => s + p.stock, 0);
+  const products = useProducts();
+  const inStock = products.reduce((s, p) => s + p.stock, 0);
 
   const stats = [
-    { icon: Wallet, value: naira(450000 + localSales), label: 'Total Sales', delta: '12.5%', cls: 'bg-brand-50', ic: 'bg-brand-600 text-white' },
-    { icon: Receipt, value: String(125 + local.length), label: 'Total Orders', delta: '8.2%', cls: 'bg-cream-2', ic: 'text-brand-800' },
-    { icon: Clock, value: String(48 + pending), label: 'Pending Orders', cls: 'bg-accent-100', ic: 'bg-accent-500 text-white' },
-    { icon: Info, value: String(inStock), label: 'Products In Stock', cls: 'bg-[#eef1f6]', ic: 'text-[#1e3a6b]' },
+    { icon: Wallet, value: naira(orders.reduce((s, o) => s + o.total, 0)), label: 'Order Value', cls: 'bg-brand-50', ic: 'bg-brand-600 text-white' },
+    { icon: Receipt, value: String(orders.length), label: 'Total Orders', cls: 'bg-cream-2', ic: 'text-brand-800' },
+    { icon: Clock, value: String(orders.filter((o) => o.status === 'Pending').length), label: 'Pending Orders', cls: 'bg-accent-100', ic: 'bg-accent-500 text-white' },
+    { icon: Info, value: String(inStock), label: 'Units In Stock', cls: 'bg-[#eef1f6]', ic: 'text-[#1e3a6b]' },
   ];
 
   return (
@@ -185,9 +215,9 @@ export default function AdminView() {
             </button>
           ))}
         </nav>
-        <Link href="/" className="mt-auto flex items-center gap-3 px-3.5 py-2.5 text-[14.5px] font-semibold text-white/55 hover:text-white max-[900px]:hidden">
+        <button type="button" onClick={() => logout()} className="mt-auto flex items-center gap-3 px-3.5 py-2.5 text-[14.5px] font-semibold text-white/55 hover:text-white max-[900px]:mt-2">
           <LogOut size={19} /> Logout
-        </Link>
+        </button>
       </aside>
 
       {/* Main */}
@@ -198,17 +228,17 @@ export default function AdminView() {
         </header>
 
         <div className="p-7 max-sm:p-4">
+          {ordersFailed && <p role="alert" className="mb-4 rounded-xl bg-accent-100 px-4 py-3 text-sm font-semibold">Orders could not be loaded. Trying again shortly.</p>}
           {section === 'Dashboard' && (
             <>
               <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2">
-                {stats.map(({ icon: Icon, value, label, delta, cls, ic }) => (
+                {stats.map(({ icon: Icon, value, label, cls, ic }) => (
                   <div key={label} className={cn('rounded-2xl border border-black/[0.04] p-4', cls)}>
                     <span className={cn('mb-3 grid size-8 place-items-center rounded-lg', ic)}>
                       <Icon size={18} />
                     </span>
                     <p className="text-[22px] font-extrabold tracking-tight">{value}</p>
                     <p className="text-[13px] text-ink-2">{label}</p>
-                    {delta && <p className="mt-0.5 text-xs font-bold text-brand-600">↑ {delta}</p>}
                   </div>
                 ))}
               </div>
@@ -218,10 +248,10 @@ export default function AdminView() {
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-[15px] font-extrabold">Sales Overview</h2>
                     <span className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-ink-2">
-                      Last 30 Days <ChevronDown size={14} />
+                      Last 30 Days
                     </span>
                   </div>
-                  <SalesChart />
+                  <SalesChart orders={orders} />
                 </section>
 
                 <section>
@@ -248,7 +278,7 @@ export default function AdminView() {
             </>
           )}
 
-          {section === 'Orders' && <OrdersTable orders={orders} />}
+          {section === 'Orders' && (orders.length ? <OrdersTable orders={orders} /> : <p className="rounded-2xl bg-white p-10 text-center text-muted shadow-card">No orders yet.</p>)}
           {(section === 'Products' || section === 'Inventory') && <ProductsTable />}
           {!['Dashboard', 'Orders', 'Products', 'Inventory'].includes(section) && (
             <div className="rounded-2xl bg-white p-10 text-center shadow-card">

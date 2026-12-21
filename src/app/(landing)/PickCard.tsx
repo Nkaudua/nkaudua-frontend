@@ -17,7 +17,7 @@ export default function PickCard({ product: p }: { product: Product }) {
       <Link href={`/product/${p.id}`} className="relative block aspect-square bg-[#f6f1ea]">
         <Image src={p.shopImage ?? p.image} alt={p.name} fill sizes="(max-width: 768px) 50vw, 280px" className="object-cover" />
         <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11.5px] font-bold shadow-sm">
-          <Star size={12} className="text-star" fill="currentColor" aria-hidden /> {p.rating} <span className="font-medium text-muted">({p.reviewsLabel})</span>
+          {p.reviews ? <><Star size={12} className="text-star" fill="currentColor" aria-hidden /> {p.rating} <span className="font-medium text-muted">({p.reviewsLabel})</span></> : <span className="font-medium text-muted">New</span>}
         </span>
         {!p.inStock && <span className="absolute right-0 top-0 rounded-bl-xl bg-ink/80 px-2.5 py-0.5 text-xs font-bold text-white">Out of Stock</span>}
       </Link>

@@ -2,11 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import Dropdown from '@/components/Dropdown';
 import ProductCard from '@/components/ProductCard';
-import { CATEGORIES, MAX_PRICE, PRODUCTS, type CategoryId } from '@/lib/products';
+import { useProducts } from '@/context/ProductsContext';
+import { CATEGORIES, MAX_PRICE, type CategoryId } from '@/lib/products';
 import { cn, naira } from '@/lib/format';
 
 export type SortKey = 'popular' | 'price-asc' | 'price-desc' | 'rating';
@@ -42,9 +44,13 @@ function Check({ checked, onChange, children }: { checked: boolean; onChange: ()
 }
 
 export default function ShopView({ initialCategory, initialSort, initialStock, query }: Props) {
+  const products = useProducts();
+  const router = useRouter();
+  // The slider has to reach the dearest product, or new ones would be hidden.
+  const top = Math.max(MAX_PRICE, ...products.map((p) => p.price));
   const start: Filters = {
     cats: initialCategory && CATEGORIES.some((c) => c.id === initialCategory) ? [initialCategory] : [],
-    maxPrice: MAX_PRICE,
+    maxPrice: top,
     stock: initialStock ? [initialStock] : [],
   };
   const [draft, setDraft] = useState<Filters>(start);
@@ -56,7 +62,7 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
 
   const results = useMemo(() => {
     const q = query.toLowerCase();
-    const list = PRODUCTS.filter(
+    const list = products.filter(
       (p) =>
         (!applied.cats.length || applied.cats.includes(p.category)) &&
         p.price <= applied.maxPrice &&
@@ -70,9 +76,9 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
       rating: (a, b) => b.rating - a.rating,
     };
     return [...list].sort(sorters[sort]);
-  }, [applied, sort, query]);
+  }, [applied, sort, query, products]);
 
-  const inCount = PRODUCTS.filter((p) => p.inStock).length;
+  const inCount = products.filter((p) => p.inStock).length;
 
   const chooseCategory = (id?: CategoryId) => {
     const cats = id ? [id] : [];
@@ -82,7 +88,8 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
     const url = new URL(window.location.href);
     if (id) url.searchParams.set('cat', id);
     else url.searchParams.delete('cat');
-    window.history.replaceState(null, '', url);
+    url.searchParams.set('sort', sort);
+    router.replace(url.pathname + url.search, { scroll: false });
   };
 
   return (
@@ -141,11 +148,11 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
           <fieldset className="mb-6">
             <legend className="mb-3 text-[14.5px] font-extrabold">Categories</legend>
             <Check checked={draft.cats.length === 0} onChange={() => setDraft({ ...draft, cats: [] })}>
-              All Products ({PRODUCTS.length})
+              All Products ({products.length})
             </Check>
             {CATEGORIES.map((c) => (
               <Check key={c.id} checked={draft.cats.includes(c.id)} onChange={() => setDraft({ ...draft, cats: toggle(draft.cats, c.id) })}>
-                {c.name} ({PRODUCTS.filter((p) => p.category === c.id).length})
+                {c.name} ({products.filter((p) => p.category === c.id).length})
               </Check>
             ))}
           </fieldset>
@@ -159,7 +166,7 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
               type="range"
               className="range-green"
               min={1000}
-              max={MAX_PRICE}
+              max={top}
               step={500}
               value={draft.maxPrice}
               onChange={(e) => setDraft({ ...draft, maxPrice: Number(e.target.value) })}
@@ -173,7 +180,7 @@ export default function ShopView({ initialCategory, initialSort, initialStock, q
               In Stock ({inCount})
             </Check>
             <Check checked={draft.stock.includes('out')} onChange={() => setDraft({ ...draft, stock: toggle(draft.stock, 'out') })}>
-              Out of Stock ({PRODUCTS.length - inCount})
+              Out of Stock ({products.length - inCount})
             </Check>
           </fieldset>
 

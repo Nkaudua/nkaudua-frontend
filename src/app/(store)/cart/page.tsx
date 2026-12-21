@@ -52,6 +52,7 @@ export default function CartPage() {
               <p className="mb-2 mt-0.5 text-[13.5px] font-semibold text-brand-700">
                 {naira(p.price)} / {p.unit}
               </p>
+              {(!p.inStock || qty > p.stock) && <p className="mb-2 text-[13px] font-semibold text-danger">{p.inStock ? `Only ${p.stock} left` : 'Out of stock: remove to check out'}</p>}
               <QtyStepper size="sm" value={qty} onChange={(n) => setQty(id, n)} label={`Quantity of ${p.name}`} />
             </div>
             <div className="flex flex-col items-end gap-3.5 max-sm:col-span-full max-sm:flex-row max-sm:justify-between">

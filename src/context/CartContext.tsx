@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { getProduct, type Product } from '@/lib/products';
+import { useProducts } from '@/context/ProductsContext';
+import type { Product } from '@/lib/products';
 
 interface CartItem {
   id: string;
@@ -29,6 +30,7 @@ const CartContext = createContext<CartApi | null>(null);
 const KEY = 'nk_cart';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const products = useProducts();
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,27 +57,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const add = useCallback(
     (id: string, qty = 1) => {
-      const p = getProduct(id);
+      const p = products.find((x) => x.id === id);
       if (!p) return;
       if (!p.inStock) return notify(`${p.name} is out of stock`);
+      const have = items.find((i) => i.id === id)?.qty ?? 0;
+      if (have + qty > p.stock) return notify(`Only ${p.stock} of ${p.name} left`);
       setItems((prev) => {
         const row = prev.find((i) => i.id === id);
         return row ? prev.map((i) => (i.id === id ? { ...i, qty: i.qty + qty } : i)) : [...prev, { id, qty }];
       });
       notify(`${p.name} added to cart`);
     },
-    [notify],
+    [notify, products, items],
   );
 
   const setQty = useCallback((id: string, qty: number) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty: Math.max(1, qty) } : i)));
-  }, []);
+    const stock = products.find((p) => p.id === id)?.stock || 1;
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty: Math.max(1, Math.min(qty, stock)) } : i)));
+  }, [products]);
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((i) => i.id !== id)), []);
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo<CartApi>(() => {
     const lines = items
-      .map((i) => ({ ...i, product: getProduct(i.id) }))
+      .map((i) => ({ ...i, product: products.find((p) => p.id === i.id) }))
       .filter((l): l is CartLine => Boolean(l.product));
     return {
       ready,
@@ -88,7 +93,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clear,
       notify,
     };
-  }, [items, ready, add, setQty, remove, clear, notify]);
+  }, [items, products, ready, add, setQty, remove, clear, notify]);
 
   return (
     <CartContext.Provider value={value}>

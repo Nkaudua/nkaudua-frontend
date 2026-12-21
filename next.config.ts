@@ -16,6 +16,8 @@ const staging = { type: 'host' as const, value: 'staging-mich14.vercel.app' };
 const locked = [staging, ...(previewKey ? [{ type: 'cookie' as const, key: 'nk_preview', value: previewKey }] : [])];
 
 const nextConfig: NextConfig = {
+  // Photos the admin uploads are served from Supabase Storage.
+  images: { remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/product-images/**' }] },
   async rewrites() {
     return launched ? [] : { beforeFiles: [{ source: '/', destination: '/coming-soon', missing: locked }], afterFiles: [], fallback: [] };
   },

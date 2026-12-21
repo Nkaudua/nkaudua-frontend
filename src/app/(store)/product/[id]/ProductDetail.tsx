@@ -61,7 +61,7 @@ export default function ProductDetail({ product: p }: { product: Product }) {
         <div>
           <h1 className="text-[34px] font-extrabold">{p.name}</h1>
           <div className="mb-4 mt-2.5">
-            <Stars rating={p.rating} label={p.reviews.toLocaleString()} full />
+            {p.reviews ? <Stars rating={p.rating} label={p.reviews.toLocaleString()} full /> : <span className="text-[12px] font-semibold text-muted">New</span>}
           </div>
           <p className="text-[38px] font-extrabold tracking-tight text-brand-800">
             {naira(p.price)} <span className="text-xl font-semibold">/ {p.unit}</span>

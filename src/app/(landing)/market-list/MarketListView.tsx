@@ -4,26 +4,32 @@ import { useState } from 'react';
 import { Check, Copy, Minus, Plus, Send, Trash2, X } from 'lucide-react';
 import { useMarketList } from '@/components/market/useMarketList';
 import MarketSearch from './MarketSearch';
+import { naira } from '@/lib/format';
 
 export default function MarketListView() {
   const list = useMarketList();
   const [copied, setCopied] = useState(false);
 
+  const total = list.items.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
+  const unpriced = list.items.filter((i) => !i.price).length;
+
   const text = () =>
-    ['My Ñkaudua market list:', ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.note ? ` (${i.note})` : ''}`)].join('\n');
+    [
+      'My Ñkaudua market list:',
+      ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.price ? ` - ${naira(i.price * i.qty)}` : ''}${i.note ? ` (${i.note})` : ''}`),
+      ...(total ? ['', `Total: ${naira(total)}${unpriced ? ` (${unpriced} not priced yet)` : ''}`] : []),
+    ].join('\n');
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <section aria-label="Pick items">
-        <h1 className="text-[22px] font-extrabold md:text-3xl">Market List</h1>
-        <p className="mt-1 text-sm text-muted">Search for the things you need from the market. We&apos;ll keep your list ready for your market run.</p>
+    <div className="mx-auto max-w-xl">
+      <h1 className="text-[22px] font-extrabold md:text-3xl">Market List</h1>
+      <p className="mt-1 text-sm text-muted">Write down what you&apos;re going to buy and what you expect to pay. We&apos;ll add it up.</p>
 
-        <MarketSearch list={list} />
-      </section>
+      <MarketSearch list={list} />
 
-      {/* Your list */}
-      <aside aria-label="Your list" className="rounded-2xl bg-cream-2 p-4 lg:sticky lg:top-6">
-        <div className="flex items-center justify-between">
+      {/* The list, laid out like a handwritten sheet */}
+      <section aria-label="Your list" className="mt-4 overflow-clip rounded-2xl border border-line bg-card shadow-card">
+        <div className="flex items-center justify-between border-b-2 border-brand-800/70 px-4 py-3">
           <h2 className="text-[17px] font-extrabold">Your List {list.count > 0 && <span className="text-brand-700">({list.count})</span>}</h2>
           {list.count > 0 && (
             <button type="button" onClick={list.clear} className="inline-flex items-center gap-1 text-[13px] font-semibold text-danger">
@@ -33,51 +39,81 @@ export default function MarketListView() {
         </div>
 
         {list.count === 0 ? (
-          <p className="py-8 text-center text-sm text-muted">Nothing here yet. Search for an item to add it.</p>
+          <p className="px-4 py-10 text-center text-sm text-muted">Your sheet is empty. Search for an item to write it down.</p>
         ) : (
-          <>
-            <ul className="mt-3 space-y-2.5">
-              {list.items.map((i) => (
-                <li key={i.name} className="rounded-xl bg-white p-3 shadow-card">
-                  <div className="flex items-center gap-2">
-                    <b className="flex-1 text-sm">{i.name}</b>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line">
-                      <button type="button" aria-label={`Less ${i.name}`} onClick={() => list.setQty(i.name, i.qty - 1)} className="grid size-7 place-items-center"><Minus size={14} /></button>
-                      <span className="min-w-5 text-center text-sm font-bold" aria-live="polite">{i.qty}</span>
-                      <button type="button" aria-label={`More ${i.name}`} onClick={() => list.setQty(i.name, i.qty + 1)} className="grid size-7 place-items-center"><Plus size={14} /></button>
-                    </span>
-                    <button type="button" aria-label={`Remove ${i.name}`} onClick={() => list.remove(i.name)} className="grid size-7 place-items-center text-muted hover:text-danger"><X size={16} /></button>
+          <ol>
+            {list.items.map((i, n) => (
+              <li key={i.name} className="flex gap-2.5 border-b border-line px-3 py-3">
+                <span className="w-5 flex-none pt-0.5 text-right text-sm font-bold text-muted">{n + 1}.</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-2">
+                    <b className="flex-1 text-[15px] leading-snug">{i.name}</b>
+                    <span className="text-[15px] font-extrabold tabular-nums">{i.price ? naira(i.price * i.qty) : '—'}</span>
+                    <button type="button" aria-label={`Remove ${i.name}`} onClick={() => list.remove(i.name)} className="grid size-6 flex-none place-items-center text-muted hover:text-danger"><X size={16} /></button>
                   </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white">
+                      <button type="button" aria-label={`Less ${i.name}`} onClick={() => list.setQty(i.name, i.qty - 1)} className="grid size-8 place-items-center"><Minus size={14} /></button>
+                      <span className="min-w-5 text-center text-sm font-bold" aria-live="polite">{i.qty}</span>
+                      <button type="button" aria-label={`More ${i.name}`} onClick={() => list.setQty(i.name, i.qty + 1)} className="grid size-8 place-items-center"><Plus size={14} /></button>
+                    </span>
+                    <label className="flex h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+                      <span className="text-sm font-bold text-muted">₦</span>
+                      <input
+                        inputMode="numeric"
+                        aria-label={`Price for one ${i.name}`}
+                        placeholder="Price each"
+                        value={i.price ? i.price.toLocaleString('en-NG') : ''}
+                        onChange={(e) => list.setPrice(i.name, Number(e.target.value.replace(/\D/g, '')))}
+                        className="w-24 bg-transparent text-base font-semibold outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-[#9a9d98]"
+                      />
+                    </label>
+                  </div>
+
                   <input
                     aria-label={`Note for ${i.name}`}
-                    className="mt-2 w-full rounded-lg bg-cream px-2.5 py-1.5 text-[13px] outline-none placeholder:text-[#9a9d98] focus:ring-2 focus:ring-brand-500/20"
+                    className="mt-1.5 w-full border-b border-dashed border-line bg-transparent py-1 text-[13px] outline-none placeholder:text-[#9a9d98] focus:border-brand-500"
                     placeholder="Note, e.g. 2 paint buckets, ripe ones"
                     value={i.note}
                     onChange={(e) => list.setNote(i.name, e.target.value)}
                   />
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <a href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer" className="btn-green col-span-2">
-                <Send size={16} /> Send on WhatsApp
-              </a>
-              <button
-                type="button"
-                className="btn-outline col-span-2"
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(text());
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                }}
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy list'}
-              </button>
-            </div>
-          </>
+                </div>
+              </li>
+            ))}
+          </ol>
         )}
-      </aside>
+      </section>
+
+      {list.count > 0 && (
+        <>
+          {/* Stays above the bottom tabs while the list is being written */}
+          <div className="sticky bottom-[92px] z-10 mt-3 flex items-center justify-between gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-white shadow-lift md:bottom-4">
+            <div>
+              <p className="text-sm font-semibold">Total</p>
+              {unpriced > 0 && <p className="text-[12px] text-white/70">{unpriced} item{unpriced === 1 ? '' : 's'} without a price</p>}
+            </div>
+            <p className="text-2xl font-extrabold tabular-nums" aria-live="polite">{naira(total)}</p>
+          </div>
+
+          <div className="mt-3 grid gap-2.5">
+            <a href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer" className="btn-green">
+              <Send size={16} /> Send on WhatsApp
+            </a>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(text());
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+            >
+              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy list'}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

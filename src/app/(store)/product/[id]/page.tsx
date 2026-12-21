@@ -4,25 +4,24 @@ import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import ProductDetail from './ProductDetail';
 import ProductCard from '@/components/ProductCard';
-import { PRODUCTS, getProduct } from '@/lib/products';
+import { loadProducts } from '@/lib/catalog';
 
 type Params = Promise<{ id: string }>;
 
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ id: p.id }));
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const p = getProduct((await params).id);
+  const { id } = await params;
+  const p = (await loadProducts()).find((x) => x.id === id);
   return p ? { title: p.name, description: p.short } : { title: 'Product not found' };
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
-  const product = getProduct((await params).id);
+  const { id } = await params;
+  const products = await loadProducts();
+  const product = products.find((p) => p.id === id);
   if (!product) notFound();
 
-  const related = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 4);
-  const more = related.length ? related : PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+  const related = products.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 4);
+  const more = related.length ? related : products.filter((p) => p.id !== product.id).slice(0, 4);
 
   return (
     <div className="container-ff">

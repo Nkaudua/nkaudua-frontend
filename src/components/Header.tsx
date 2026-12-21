@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import Logo from './Logo';
+import VoiceOrder from './voice/VoiceOrder';
 import { useCart } from '@/context/CartContext';
 import { CATEGORIES } from '@/lib/products';
 import { cn } from '@/lib/format';
@@ -35,6 +36,7 @@ function SearchBox({ className }: { className?: string }) {
         aria-label="Search products"
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#7a7d78]"
       />
+      <VoiceOrder />
       <button aria-label="Search" className="grid size-9 place-items-center">
         <Search size={20} />
       </button>

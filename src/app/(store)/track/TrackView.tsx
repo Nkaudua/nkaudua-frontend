@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Search } from 'lucide-react';
-import { findOrder, type Order, type OrderStatus } from '@/lib/orders';
+import { trackOrder } from '@/lib/order-actions';
+import { STATUSES as FLOW, type OrderStatus } from '@/lib/orders';
 import { cn, naira } from '@/lib/format';
 
-const FLOW: OrderStatus[] = ['Pending', 'Processing', 'Out for Delivery', 'Delivered'];
 const LABELS: Record<OrderStatus, string> = {
   Pending: 'Order received',
   Processing: 'Being prepared',
@@ -15,11 +15,10 @@ const LABELS: Record<OrderStatus, string> = {
 
 export default function TrackView({ initialId }: { initialId: string }) {
   const [id, setId] = useState(initialId);
-  const [result, setResult] = useState<Order | null | undefined>(undefined);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof trackOrder>> | undefined>(undefined);
 
-  const lookup = (value: string) => setResult(value.trim() ? (findOrder(value) ?? null) : undefined);
+  const lookup = async (value: string) => setResult(value.trim() ? await trackOrder(value) : undefined);
 
-  // Orders live in localStorage, so look up only after mounting on the client.
   useEffect(() => {
     if (initialId) lookup(initialId);
   }, [initialId]);
@@ -30,7 +29,7 @@ export default function TrackView({ initialId }: { initialId: string }) {
     <div className="container-ff">
       <div className="panel mx-auto mb-[70px] mt-8 max-w-[620px]">
         <h1 className="text-2xl font-extrabold">Track Your Order</h1>
-        <p className="mt-1 text-sm text-muted">Enter the order number from your confirmation, for example #NK2455.</p>
+        <p className="mt-1 text-sm text-muted">Enter the order number from your confirmation, for example #NK1A2B3C4D.</p>
         <form
           className="mt-4 flex gap-2.5"
           onSubmit={(e) => {
@@ -39,7 +38,7 @@ export default function TrackView({ initialId }: { initialId: string }) {
           }}
         >
           <label htmlFor="order-id" className="sr-only">Order number</label>
-          <input id="order-id" className="field-input flex-1" placeholder="#NK2456" value={id} onChange={(e) => setId(e.target.value)} />
+          <input id="order-id" className="field-input flex-1" placeholder="#NK1A2B3C4D" value={id} onChange={(e) => setId(e.target.value)} />
           <button className="btn-green">
             <Search size={16} /> Track
           </button>

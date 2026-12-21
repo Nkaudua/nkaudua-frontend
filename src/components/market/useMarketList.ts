@@ -6,6 +6,7 @@ export interface ListItem {
   name: string;
   qty: number;
   note: string;
+  price?: number; // naira for one, typed by the shopper
 }
 
 /* The market list lives in the browser (localStorage) and every component using it stays in sync. */
@@ -54,6 +55,7 @@ export function useMarketList() {
       if (clean && !read().some((i) => same(i.name, clean))) write([...read(), { name: clean, qty: 1, note: '' }]);
     },
     setQty: (name: string, qty: number) => write(read().map((i) => (same(i.name, name) ? { ...i, qty: Math.min(99, Math.max(1, qty)) } : i))),
+    setPrice: (name: string, price: number) => write(read().map((i) => (same(i.name, name) ? { ...i, price: Math.min(10_000_000, Math.max(0, price)) } : i))),
     setNote: (name: string, note: string) => write(read().map((i) => (same(i.name, name) ? { ...i, note: note.slice(0, 80) } : i))),
     remove: (name: string) => write(read().filter((i) => !same(i.name, name))),
     clear: () => write([]),

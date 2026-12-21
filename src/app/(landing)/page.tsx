@@ -4,7 +4,8 @@ import { ArrowRight, Truck } from 'lucide-react';
 import TopBar from './TopBar';
 import PickCard from './PickCard';
 import PromoCard from './PromoCard';
-import { CATEGORIES, PRODUCTS } from '@/lib/products';
+import { loadProducts } from '@/lib/catalog';
+import { CATEGORIES } from '@/lib/products';
 
 const SLIDES = [
   { promo: true, href: '/shop', title: 'Student special', text: '', cta: '' },
@@ -13,8 +14,8 @@ const SLIDES = [
   { href: '/track', title: 'Where is my order?', text: 'Enter your order number to follow your delivery.', cta: 'Track Order', icon: true },
 ];
 
-export default function LandingPage() {
-  const picks = [...PRODUCTS].sort((a, b) => b.popularity - a.popularity).slice(0, 6);
+export default async function LandingPage() {
+  const picks = [...(await loadProducts())].sort((a, b) => b.popularity - a.popularity).slice(0, 6);
 
   return (
     <>

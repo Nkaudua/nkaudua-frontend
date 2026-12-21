@@ -8,7 +8,8 @@ import PaymentLogos from '@/components/PaymentLogos';
 import { useCart } from '@/context/CartContext';
 import { cn, naira } from '@/lib/format';
 import { DELIVERY_FEE } from '@/lib/products';
-import { newOrderId, saveOrder, type PaymentMethod } from '@/lib/orders';
+import { placeOrder } from '@/lib/order-actions';
+import type { PaymentMethod } from '@/lib/orders';
 
 const STEPS = ['Delivery', 'Payment', 'Confirm'];
 
@@ -46,6 +47,8 @@ export default function CheckoutPage() {
   const [form, setForm] = useState({ name: '', phone: '', address: '', notes: '' });
   const [payment, setPayment] = useState<PaymentMethod | ''>('online');
   const [placed, setPlaced] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState('');
 
   const deliveryDone = form.name.trim() && /^[0-9 +]{10,}$/.test(form.phone.trim()) && form.address.trim();
   const step = placed ? 3 : deliveryDone ? 2 : 1;
@@ -86,23 +89,16 @@ export default function CheckoutPage() {
   return (
     <form
       className="container-ff grid grid-cols-[minmax(0,1fr)_360px] items-start gap-[26px] pb-[60px] pt-8 max-[900px]:grid-cols-1"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (!deliveryDone || !payment) return;
-        const id = newOrderId();
-        saveOrder({
-          id,
-          createdAt: new Date().toISOString(),
-          customer: form,
-          payment,
-          lines: lines.map(({ id: pid, qty, product: p }) => ({ id: pid, name: p.name, price: p.price, unit: p.unit, qty })),
-          subtotal,
-          delivery: DELIVERY_FEE,
-          total,
-          status: 'Pending',
-        });
+        if (!deliveryDone || !payment || sending) return;
+        setSending(true);
+        setProblem('');
+        const result = await placeOrder({ customer: form, lines: lines.map(({ id, qty }) => ({ id, qty })) }).catch(() => ({ error: 'No connection. Please try again.' }));
+        setSending(false);
+        if ('error' in result) return setProblem(result.error);
         clear();
-        setPlaced(id);
+        setPlaced(result.id);
         window.scrollTo({ top: 0 });
       }}
     >
@@ -158,8 +154,9 @@ export default function CheckoutPage() {
           </p>
         )}
 
-        <button type="submit" className="btn-orange mt-6 h-12 w-full" disabled={!deliveryDone || !payment}>
-          Place Order <ArrowRight size={16} />
+        {problem && <p role="alert" className="mt-4 font-semibold text-danger">{problem}</p>}
+        <button type="submit" className="btn-orange mt-6 h-12 w-full" disabled={!deliveryDone || !payment || sending}>
+          {sending ? 'Placing order...' : 'Place Order'} <ArrowRight size={16} />
         </button>
       </section>
 

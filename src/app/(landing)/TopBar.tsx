@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ListChecks, MapPin, Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { useMarketList } from '@/components/market/useMarketList';
 import Logo from '@/components/Logo';
+import VoiceOrder from '@/components/voice/VoiceOrder';
 import { useCart } from '@/context/CartContext';
 
 const links = [
@@ -14,7 +15,7 @@ const links = [
   { href: '/track', label: 'Track Order' },
 ];
 
-const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/#contact', label: 'Contact' }];
+const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/shop#contact', label: 'Contact' }];
 
 export default function TopBar() {
   const router = useRouter();
@@ -94,6 +95,7 @@ export default function TopBar() {
             aria-label="Search products"
             className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#7a7d78]"
           />
+          <VoiceOrder />
         </form>
         <Link href="/market-list" aria-label={`Market list, ${list.count} items`} className="relative ml-auto hidden size-12 flex-none place-items-center rounded-xl bg-white/15 transition hover:bg-white/25 md:grid">
           <ListChecks size={22} />
