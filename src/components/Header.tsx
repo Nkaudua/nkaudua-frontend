@@ -62,7 +62,7 @@ export default function Header() {
         </button>
         <SearchBox className="max-w-[520px] flex-1 max-[900px]:hidden" />
         <div className="ml-auto flex items-center gap-[22px] max-[900px]:gap-3.5">
-          <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold max-[900px]:hidden">
+          <Link href="/account" className="inline-flex items-center gap-1.5 text-sm font-semibold max-[900px]:hidden">
             <User size={22} /> Account <ChevronDown size={16} />
           </Link>
           <button

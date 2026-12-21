@@ -15,7 +15,7 @@ const links = [
   { href: '/track', label: 'Track Order' },
 ];
 
-const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/shop#contact', label: 'Contact' }];
+const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/account', label: 'Account' }, { href: '/shop#contact', label: 'Contact' }];
 
 export default function TopBar() {
   const router = useRouter();

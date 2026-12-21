@@ -6,7 +6,6 @@ import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react';
 import QtyStepper from '@/components/QtyStepper';
 import { useCart } from '@/context/CartContext';
 import { naira } from '@/lib/format';
-import { DELIVERY_FEE } from '@/lib/products';
 
 export default function CartPage() {
   const { ready, lines, count, subtotal, setQty, remove, clear } = useCart();
@@ -71,14 +70,7 @@ export default function CartPage() {
           <span>Subtotal</span>
           <b>{naira(subtotal)}</b>
         </div>
-        <div className="flex justify-between py-2 text-[14.5px]">
-          <span>Delivery Fee</span>
-          <b>{naira(DELIVERY_FEE)}</b>
-        </div>
-        <div className="mt-2 flex justify-between border-t border-line pt-4 text-[19px] font-extrabold">
-          <span>Total</span>
-          <span>{naira(subtotal + DELIVERY_FEE)}</span>
-        </div>
+        <p className="border-t border-line pt-3 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
         <Link href="/checkout" className="btn-orange mt-[18px] h-12 w-full">
           Proceed to Checkout <ArrowRight size={16} />
         </Link>

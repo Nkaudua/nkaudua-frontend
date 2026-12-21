@@ -7,128 +7,24 @@ import {
   ArrowRight, Boxes, ClipboardList, Clock, House, Info, LogOut, Package,
   Pencil, Plus, Receipt, Settings, TrendingUp, Truck, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
-import { STATUSES, type Order, type OrderStatus } from '@/lib/orders';
 import { useProducts } from '@/context/ProductsContext';
 import { CATEGORIES, type Product } from '@/lib/products';
-import { logout, setOrderStatus } from './actions';
+import { logout } from './actions';
+import DeliveryPanel from './DeliveryPanel';
 import ProductForm from './ProductForm';
 import { cn, naira } from '@/lib/format';
 
-type Section = 'Dashboard' | 'Products' | 'Orders' | 'Customers' | 'Delivery' | 'Inventory' | 'Analytics' | 'Settings';
+type Section = 'Dashboard' | 'Products' | 'Customers' | 'Delivery' | 'Inventory' | 'Analytics' | 'Settings';
 
 const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Dashboard', icon: House },
   { label: 'Products', icon: Package },
-  { label: 'Orders', icon: ClipboardList },
   { label: 'Customers', icon: Users },
   { label: 'Delivery', icon: Truck },
   { label: 'Inventory', icon: Boxes },
   { label: 'Analytics', icon: TrendingUp },
   { label: 'Settings', icon: Settings },
 ];
-
-const STATUS_STYLE: Record<OrderStatus, string> = {
-  Pending: 'bg-accent-100 text-accent-600 border-accent-500/30',
-  Processing: 'bg-[#eaf0f8] text-[#3c5f8a] border-[#3c5f8a]/20',
-  'Out for Delivery': 'bg-[#eaf0f8] text-[#3c5f8a] border-[#3c5f8a]/20',
-  Delivered: 'bg-brand-50 text-brand-700 border-brand-600/25',
-};
-
-const DAY = 86_400_000;
-
-/* Sales for each of the last 30 days, oldest first. */
-function dailySales(orders: Order[]) {
-  const today = new Date().setHours(0, 0, 0, 0);
-  const days = new Array<number>(30).fill(0);
-  for (const o of orders) {
-    const ago = Math.round((today - new Date(o.createdAt).setHours(0, 0, 0, 0)) / DAY);
-    if (ago >= 0 && ago < 30) days[29 - ago] += o.total;
-  }
-  return days;
-}
-
-function SalesChart({ orders }: { orders: Order[] }) {
-  const series = dailySales(orders);
-  const W = 520, H = 220, pad = { l: 40, r: 10, t: 10, b: 26 };
-  const max = Math.max(10_000, ...series);
-  const last = series.length - 1;
-  const x = (i: number) => pad.l + (i / last) * (W - pad.l - pad.r);
-  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const line = series.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Sales over the last 30 days: ${naira(series.reduce((s, v) => s + v, 0))} in total, ${naira(series[last])} today`}>
-      {[0, 0.5, 1].map((f) => (
-        <g key={f}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(max * f)} y2={y(max * f)} stroke="#eee6da" />
-          <text x={pad.l - 6} y={y(max * f) + 3} textAnchor="end" fontSize="9" fill="#9a9a94">{f ? `${Math.round((max * f) / 1000)}k` : '0'}</text>
-        </g>
-      ))}
-      <path d={`${line} L${x(last)},${H - pad.b} L${x(0)},${H - pad.b} Z`} fill="#8a1cb0" fillOpacity=".12" />
-      <path d={line} fill="none" stroke="#8a1cb0" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(last)} cy={y(series[last])} r="4" fill="#8a1cb0" stroke="#fff" strokeWidth="2" />
-      <text x={x(0)} y={H - 6} fontSize="10" fill="#646a65">30 days ago</text>
-      <text x={x(last)} y={H - 6} textAnchor="end" fontSize="10" fill="#646a65">Today</text>
-    </svg>
-  );
-}
-
-function Avatar({ name }: { name: string }) {
-  const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('');
-  const hue = [...name].reduce((s, c) => s + c.charCodeAt(0), 0) % 360;
-  return (
-    <span className="grid size-10 flex-none place-items-center rounded-full text-sm font-bold text-white" style={{ background: `hsl(${hue} 45% 42%)` }} aria-hidden>
-      {initials}
-    </span>
-  );
-}
-
-function StatusPill({ status }: { status: OrderStatus }) {
-  return <span className={cn('rounded-md border px-2 py-0.5 text-xs font-semibold', STATUS_STYLE[status])}>{status}</span>;
-}
-
-function OrdersTable({ orders }: { orders: Order[] }) {
-  return (
-    <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-cream text-xs uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Date</th>
-            <th className="px-4 py-3">Items</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {orders.map((o) => (
-            <tr key={o.id} className="border-t border-line">
-              <td className="px-4 py-3 font-bold">#{o.id}</td>
-              <td className="px-4 py-3">
-                {o.customer.name}
-                <span className="block text-xs text-muted">{o.customer.phone} · {o.customer.address}</span>
-                {o.customer.notes && <span className="block text-xs text-muted">Note: {o.customer.notes}</span>}
-              </td>
-              <td className="px-4 py-3 text-muted">{new Date(o.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}</td>
-              <td className="px-4 py-3">{o.lines.map((l) => <span key={l.id} className="block">{l.qty} × {l.name}</span>)}</td>
-              <td className="px-4 py-3 font-bold text-brand-800">{naira(o.total)}</td>
-              <td className="px-4 py-3">
-                <select
-                  aria-label={`Status of order ${o.id}`}
-                  value={o.status}
-                  onChange={async (e) => {
-                    const result = await setOrderStatus(o.id, e.target.value);
-                    if (result.error) window.alert(result.error);
-                  }}
-                  className={cn('cursor-pointer rounded-md border px-2 py-1.5 text-xs font-semibold outline-none', STATUS_STYLE[o.status])}
-                >
-                  {STATUSES.map((s) => <option key={s}>{s}</option>)}
-                </select>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 function ProductsTable() {
   const products = useProducts();
@@ -177,16 +73,16 @@ function ProductsTable() {
   );
 }
 
-export default function AdminView({ orders, ordersFailed }: { orders: Order[]; ordersFailed: boolean }) {
+export default function AdminView() {
   const [section, setSection] = useState<Section>('Dashboard');
   const products = useProducts();
   const inStock = products.reduce((s, p) => s + p.stock, 0);
 
   const stats = [
-    { icon: Wallet, value: naira(orders.reduce((s, o) => s + o.total, 0)), label: 'Order Value', cls: 'bg-brand-50', ic: 'bg-brand-600 text-white' },
-    { icon: Receipt, value: String(orders.length), label: 'Total Orders', cls: 'bg-cream-2', ic: 'text-brand-800' },
-    { icon: Clock, value: String(orders.filter((o) => o.status === 'Pending').length), label: 'Pending Orders', cls: 'bg-accent-100', ic: 'bg-accent-500 text-white' },
-    { icon: Info, value: String(inStock), label: 'Units In Stock', cls: 'bg-[#eef1f6]', ic: 'text-[#1e3a6b]' },
+    { icon: Package, value: String(products.length), label: 'Products', cls: 'bg-brand-50', ic: 'bg-brand-600 text-white' },
+    { icon: Boxes, value: String(inStock), label: 'Units In Stock', cls: 'bg-[#eef1f6]', ic: 'text-[#1e3a6b]' },
+    { icon: Clock, value: String(products.filter((p) => p.inStock && p.stock < 10).length), label: 'Running Low (under 10)', cls: 'bg-accent-100', ic: 'bg-accent-500 text-white' },
+    { icon: Info, value: String(products.filter((p) => !p.inStock).length), label: 'Out of Stock', cls: 'bg-cream-2', ic: 'text-brand-800' },
   ];
 
   return (
@@ -228,7 +124,6 @@ export default function AdminView({ orders, ordersFailed }: { orders: Order[]; o
         </header>
 
         <div className="p-7 max-sm:p-4">
-          {ordersFailed && <p role="alert" className="mb-4 rounded-xl bg-accent-100 px-4 py-3 text-sm font-semibold">Orders could not be loaded. Trying again shortly.</p>}
           {section === 'Dashboard' && (
             <>
               <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2">
@@ -243,44 +138,13 @@ export default function AdminView({ orders, ordersFailed }: { orders: Order[]; o
                 ))}
               </div>
 
-              <div className="mt-7 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-6 max-[1180px]:grid-cols-1">
-                <section className="rounded-2xl bg-white p-5 shadow-card">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-[15px] font-extrabold">Sales Overview</h2>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-ink-2">
-                      Last 30 Days
-                    </span>
-                  </div>
-                  <SalesChart orders={orders} />
-                </section>
-
-                <section>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-[15px] font-extrabold">Recent Orders</h2>
-                    <button type="button" onClick={() => setSection('Orders')} className="link-green text-sm">
-                      View All <ArrowRight size={15} />
-                    </button>
-                  </div>
-                  <ul className="space-y-3">
-                    {orders.slice(0, 3).map((o) => (
-                      <li key={o.id} className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-card">
-                        <Avatar name={o.customer.name} />
-                        <span className="flex-1">
-                          <b className="block text-sm">#{o.id}</b>
-                          <span className="font-extrabold text-brand-800">{naira(o.total)}</span>
-                        </span>
-                        <StatusPill status={o.status} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
+              <p className="mt-7 rounded-2xl bg-white p-5 text-sm text-muted shadow-card">New orders appear under <b className="text-ink">Delivery</b>, where you can send them out and mark them delivered.</p>
             </>
           )}
 
-          {section === 'Orders' && (orders.length ? <OrdersTable orders={orders} /> : <p className="rounded-2xl bg-white p-10 text-center text-muted shadow-card">No orders yet.</p>)}
+          {section === 'Delivery' && <DeliveryPanel />}
           {(section === 'Products' || section === 'Inventory') && <ProductsTable />}
-          {!['Dashboard', 'Orders', 'Products', 'Inventory'].includes(section) && (
+          {!['Dashboard', 'Delivery', 'Products', 'Inventory'].includes(section) && (
             <div className="rounded-2xl bg-white p-10 text-center shadow-card">
               <h2 className="text-lg font-extrabold">{section}</h2>
               <p className="mt-1 text-muted">This section will be built once the backend is connected.</p>

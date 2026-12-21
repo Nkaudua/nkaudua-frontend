@@ -2,15 +2,26 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { api } from './api';
 
-/* Sign-in is a code sent by email. The backend's token is kept in a cookie the browser's scripts can't read. */
-const COOKIE = 'nk_token';
+/* Sign-in is a code sent by email, for customers and admins alike. The backend's token is kept in a cookie
+   the browser's scripts can't read. The email is stored beside it only to show who is signed in. */
+const TOKEN = 'nk_token';
+const EMAIL = 'nk_email';
 
-export const getToken = async () => (await cookies()).get(COOKIE)?.value;
+export type LoginState = { sentTo?: string; error?: string };
+
+export const getToken = async () => (await cookies()).get(TOKEN)?.value;
 
 /* Ask the backend something only an admin may see, so a made-up cookie gets nowhere. */
 export const isAdmin = cache(async () => {
   const token = await getToken();
   return Boolean(token) && (await api('/analytics/summary', { token })).ok;
+});
+
+/* The signed-in customer (or admin), or null. */
+export const getUser = cache(async () => {
+  const token = await getToken();
+  if (!token || !(await api('/orders', { token })).ok) return null;
+  return { email: (await cookies()).get(EMAIL)?.value ?? '' };
 });
 
 export async function sendCode(email: string): Promise<string | null> {
@@ -19,20 +30,19 @@ export async function sendCode(email: string): Promise<string | null> {
   return res.status === 429 ? `Wait ${res.retryAfter ?? 60} seconds before asking for another code.` : res.error;
 }
 
-export async function signIn(email: string, code: string): Promise<string | null> {
-  const res = await api<{ token: string; user: { role: string } }>('/auth/verify', { method: 'POST', body: { email, code } });
+export async function signIn(email: string, code: string, adminOnly = false): Promise<string | null> {
+  const res = await api<{ token: string; user: { email?: string; role: string } }>('/auth/verify', { method: 'POST', body: { email, code } });
   if (!res.ok) return res.error;
-  if (res.data.user.role !== 'admin') return 'This email does not have admin access.';
-  (await cookies()).set(COOKIE, res.data.token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/',
-    maxAge: 60 * 60 * 12,
-  });
+  if (adminOnly && res.data.user.role !== 'admin') return 'This email does not have admin access.';
+  const jar = await cookies();
+  const options = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: 60 * 60 * 12 };
+  jar.set(TOKEN, res.data.token, options);
+  jar.set(EMAIL, res.data.user.email ?? email, options);
   return null;
 }
 
 export async function signOut() {
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(TOKEN);
+  jar.delete(EMAIL);
 }

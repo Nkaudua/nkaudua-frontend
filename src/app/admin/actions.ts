@@ -2,14 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getToken, isAdmin, sendCode, signIn, signOut } from '@/lib/admin-auth';
+import { getToken, isAdmin, sendCode, signIn, signOut, type LoginState } from '@/lib/admin-auth';
 import { api } from '@/lib/api';
 import { storage, uploadPhoto, type ApiProduct } from '@/lib/catalog';
-import { readOrder, writeOrder } from '@/lib/order-store';
-import { STATUSES } from '@/lib/orders';
 
 export type AdminState = { ok?: boolean; error?: string };
-export type LoginState = { sentTo?: string; error?: string };
+export interface Delivery { orderId: string; status: string; address: string; area: string; phone: string }
 
 export async function login(previous: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get('email') ?? '').trim().toLowerCase();
@@ -18,7 +16,7 @@ export async function login(previous: LoginState, form: FormData): Promise<Login
     const error = await sendCode(email);
     return error ? { error } : { sentTo: email };
   }
-  const error = await signIn(email, code);
+  const error = await signIn(email, code, true);
   if (error) return { sentTo: email, error };
   redirect('/admin');
 }
@@ -77,17 +75,27 @@ export async function saveProduct(_previous: AdminState, form: FormData): Promis
   return { ok: true };
 }
 
-export async function setOrderStatus(id: string, status: string): Promise<AdminState> {
+const DELIVERY_STATUSES = ['on_the_way', 'delivered'];
+
+export async function listDeliveries(status: string): Promise<{ deliveries: Delivery[] } | { error: string }> {
   if (!(await isAdmin())) return { error: 'Your session ended. Reload the page and sign in again.' };
-  const next = STATUSES.find((s) => s === status);
-  const order = /^NK[0-9A-F]{8}$/.test(id) ? await readOrder(id) : null;
-  if (!next || !order) return { error: 'That order could not be updated.' };
-  try {
-    await writeOrder({ ...order, status: next });
-  } catch (error) {
-    console.error('Could not update order', error);
-    return { error: 'Could not save. Try again.' };
-  }
-  revalidatePath('/admin');
-  return { ok: true };
+  const res = await api<{ deliveries?: Record<string, unknown>[] }>(`/deliveries${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token: await getToken() });
+  if (!res.ok) return { error: res.error };
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    deliveries: (res.data.deliveries ?? []).map((d) => ({
+      orderId: str(d.orderId ?? d.order_id ?? d.id),
+      status: str(d.status),
+      address: str(d.address),
+      area: str(d.area),
+      phone: str(d.phone),
+    })),
+  };
+}
+
+export async function setDeliveryStatus(orderId: string, status: string): Promise<AdminState> {
+  if (!(await isAdmin())) return { error: 'Your session ended. Reload the page and sign in again.' };
+  if (!DELIVERY_STATUSES.includes(status)) return { error: 'That status is not allowed.' };
+  const res = await api(`/deliveries/${encodeURIComponent(orderId)}/status`, { method: 'POST', body: { status }, token: await getToken() });
+  return res.ok ? { ok: true } : { error: res.error };
 }

@@ -8,6 +8,5 @@ export const metadata: Metadata = { title: 'Admin Dashboard', robots: { index: f
 export default async function AdminPage() {
   if (!(await isAdmin())) redirect('/admin/login');
 
-  // Orders move to the API with checkout.
-  return <AdminView orders={[]} ordersFailed={false} />;
+  return <AdminView />;
 }
