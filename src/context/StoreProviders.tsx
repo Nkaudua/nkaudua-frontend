@@ -9,7 +9,7 @@ export default async function StoreProviders({ children }: { children: React.Rea
   return (
     <ProductsProvider products={await loadProducts()}>
       <CartProvider>{children}</CartProvider>
-      <AutoRefresh seconds={15} />
+      <AutoRefresh seconds={60} />
     </ProductsProvider>
   );
 }

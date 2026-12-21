@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { CATEGORIES, type Product } from '@/lib/products';
+import type { Product } from '@/lib/products';
 import { saveProduct } from './actions';
 
 /* Phone photos are large; shrink them in the browser before uploading. */
@@ -64,19 +64,6 @@ export default function ProductForm({ product, onClose }: { product?: Product; o
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="p-category" className={label}>Category</label>
-            <select id="p-category" name="category" defaultValue={product?.category ?? 'live'} className="field-input">
-              {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="p-unit" className={label}>Sold per</label>
-            <select id="p-unit" name="unit" defaultValue={product?.unit ?? 'bird'} className="field-input">
-              <option value="bird">Bird</option>
-              <option value="kg">Kg</option>
-            </select>
-          </div>
-          <div>
             <label htmlFor="p-price" className={label}>Price (₦)</label>
             <input id="p-price" name="price" type="number" required min={1} defaultValue={product?.price} className="field-input" />
           </div>
@@ -85,16 +72,9 @@ export default function ProductForm({ product, onClose }: { product?: Product; o
             <input id="p-stock" name="stock" type="number" required min={0} defaultValue={product?.stock} className="field-input" />
           </div>
         </div>
-        <label className="flex items-center gap-2.5 text-sm">
-          <input type="checkbox" name="inStock" className="checkbox" defaultChecked={!product || product.inStock || product.stock === 0} /> Available to buy
-        </label>
         <div>
-          <label htmlFor="p-photo" className={label}>{product ? 'New photo (leave empty to keep the current one)' : 'Photo'}</label>
-          <input id="p-photo" name="photo" type="file" accept="image/*" required={!product} className="w-full text-sm" />
-        </div>
-        <div>
-          <label htmlFor="p-short" className={label}>Short description</label>
-          <input id="p-short" name="short" maxLength={160} defaultValue={product?.short} className="field-input" />
+          <label htmlFor="p-photo" className={label}>{product ? 'New photo (leave empty to keep the current one)' : 'Photo (optional)'}</label>
+          <input id="p-photo" name="photo" type="file" accept="image/*" className="w-full text-sm" />
         </div>
         <div>
           <label htmlFor="p-description" className={label}>Full description</label>

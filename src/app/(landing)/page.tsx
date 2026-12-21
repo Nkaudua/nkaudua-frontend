@@ -82,6 +82,7 @@ export default async function LandingPage() {
             <h2 className="text-[19px] font-extrabold md:text-2xl">Top Picks for You</h2>
             <Link href="/shop" className="link-green text-sm">See All <ArrowRight size={15} /></Link>
           </div>
+          {!picks.length && <p className="mt-3 text-sm text-muted">No products to show yet. Please check back soon.</p>}
           <div className="mt-3.5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {picks.map((p) => (
               <PickCard key={p.id} product={p} />

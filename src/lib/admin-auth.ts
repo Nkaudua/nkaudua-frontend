@@ -1,34 +1,36 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
+import { api } from './api';
 
-/* Temporary sign-in until the backend's admin login is ready: one shared account, ADMIN_EMAIL and ADMIN_PASSWORD.
-   With no password set, `next dev` lets you in and deployed sites stay locked. */
-const COOKIE = 'nk_admin';
-const sign = (password: string) => createHmac('sha256', password).update('nk-admin-session').digest('hex');
-const equal = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const adminEmail = () => (process.env.ADMIN_EMAIL ?? '').trim().toLowerCase();
-export const adminConfigured = () => Boolean(adminEmail() && process.env.ADMIN_PASSWORD);
-// The session is tied to both, so changing either one signs everyone out.
-const session = () => sign(`${adminEmail()}\n${process.env.ADMIN_PASSWORD}`);
+/* Sign-in is a code sent by email. The backend's token is kept in a cookie the browser's scripts can't read. */
+const COOKIE = 'nk_token';
 
-export async function isAdmin() {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password && process.env.NODE_ENV === 'development') return true;
-  const token = (await cookies()).get(COOKIE)?.value;
-  return Boolean(adminConfigured() && token && equal(token, session()));
+export const getToken = async () => (await cookies()).get(COOKIE)?.value;
+
+/* Ask the backend something only an admin may see, so a made-up cookie gets nowhere. */
+export const isAdmin = cache(async () => {
+  const token = await getToken();
+  return Boolean(token) && (await api('/analytics/summary', { token })).ok;
+});
+
+export async function sendCode(email: string): Promise<string | null> {
+  const res = await api('/auth/start', { method: 'POST', body: { email } });
+  if (res.ok) return null;
+  return res.status === 429 ? `Wait ${res.retryAfter ?? 60} seconds before asking for another code.` : res.error;
 }
 
-export async function signIn(email: string, attempt: string) {
-  if (!adminConfigured()) return false;
-  if (!equal(sign(`${email.trim().toLowerCase()}\n${attempt}`), session())) return false;
-  (await cookies()).set(COOKIE, session(), {
+export async function signIn(email: string, code: string): Promise<string | null> {
+  const res = await api<{ token: string; user: { role: string } }>('/auth/verify', { method: 'POST', body: { email, code } });
+  if (!res.ok) return res.error;
+  if (res.data.user.role !== 'admin') return 'This email does not have admin access.';
+  (await cookies()).set(COOKIE, res.data.token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
     maxAge: 60 * 60 * 12,
   });
-  return true;
+  return null;
 }
 
 export async function signOut() {

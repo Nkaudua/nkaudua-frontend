@@ -2,19 +2,25 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { isAdmin, signIn, signOut } from '@/lib/admin-auth';
-import { readCatalog, uploadPhoto, writeCatalog } from '@/lib/catalog';
-import { oneAtATime } from '@/lib/lock';
+import { getToken, isAdmin, sendCode, signIn, signOut } from '@/lib/admin-auth';
+import { api } from '@/lib/api';
+import { storage, uploadPhoto, type ApiProduct } from '@/lib/catalog';
 import { readOrder, writeOrder } from '@/lib/order-store';
 import { STATUSES } from '@/lib/orders';
-import { CATEGORIES, type Product } from '@/lib/products';
 
-export type AdminState = { ok?: boolean; error?: string; email?: string };
+export type AdminState = { ok?: boolean; error?: string };
+export type LoginState = { sentTo?: string; error?: string };
 
-export async function login(_previous: AdminState, form: FormData): Promise<AdminState> {
-  if (await signIn(String(form.get('email') ?? ''), String(form.get('password') ?? ''))) redirect('/admin');
-  await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
-  return { error: 'Wrong email or password.', email: String(form.get('email') ?? '') };
+export async function login(previous: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const code = String(form.get('code') ?? '').trim();
+  if (!previous.sentTo) {
+    const error = await sendCode(email);
+    return error ? { error } : { sentTo: email };
+  }
+  const error = await signIn(email, code);
+  if (error) return { sentTo: email, error };
+  redirect('/admin');
 }
 
 export async function logout() {
@@ -25,59 +31,46 @@ export async function logout() {
 export async function saveProduct(_previous: AdminState, form: FormData): Promise<AdminState> {
   // Server actions can be called directly, so check here as well as on the page.
   if (!(await isAdmin())) return { error: 'Your session ended. Reload the page and sign in again.' };
+  const token = await getToken();
 
   const text = (key: string, max: number) => String(form.get(key) ?? '').trim().slice(0, max);
   const id = text('id', 80);
   const name = text('name', 60);
-  const category = CATEGORIES.find((c) => c.id === text('category', 20));
   const price = Math.round(Number(form.get('price')));
   const stock = Math.round(Number(form.get('stock')));
   if (name.length < 2) return { error: 'Enter a product name.' };
-  if (!category) return { error: 'Choose a category.' };
   if (!(price > 0 && price <= 10_000_000)) return { error: 'Enter a price above 0.' };
   if (!(stock >= 0 && stock <= 1_000_000)) return { error: 'Enter the stock, 0 or more.' };
 
   const photo = form.get('photo');
-  const hasPhoto = photo instanceof File && photo.size > 0;
-  if (hasPhoto && (photo.type !== 'image/jpeg' || photo.size > 900_000)) return { error: 'That photo could not be used. Try another one.' };
-
-  try {
-    await oneAtATime(async () => {
-    const products = await readCatalog();
-    const current = products.find((p) => p.id === id);
-    if (id && !current) throw new Error('Product no longer exists');
-    // If the admin didn't touch the stock box, keep the live figure: orders may have changed it.
-    const liveStock = current && stock === Math.round(Number(form.get('stockWas'))) ? current.stock : stock;
-
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
-    const newId = current?.id ?? (products.some((p) => p.id === slug) ? `${slug}-${Date.now()}` : slug);
-    const short = text('short', 160);
-    const product: Product = {
-      // A new product starts with no rating or reviews.
-      ...(current ?? { rating: 0, reviews: 0, reviewsLabel: '0', popularity: 50, highlights: [], image: category.image }),
-      id: newId,
-      name,
-      category: category.id,
-      price,
-      stock: liveStock,
-      unit: form.get('unit') === 'kg' ? 'kg' : 'bird',
-      inStock: liveStock > 0 && form.get('inStock') === 'on',
-      short,
-      description: text('description', 1000) || short,
-    };
-    if (hasPhoto) {
-      product.image = await uploadPhoto(`${newId}-${Date.now()}.jpg`, photo);
-      // The new photo replaces the old one everywhere.
-      delete product.cardImage;
-      delete product.shopImage;
-      delete product.gallery;
+  let imageUrl: string | undefined;
+  if (photo instanceof File && photo.size > 0) {
+    if (photo.type !== 'image/jpeg' || photo.size > 900_000) return { error: 'That photo could not be used. Try another one.' };
+    if (!storage()) return { error: 'Photo upload is not set up. Save without a photo.' };
+    try {
+      imageUrl = await uploadPhoto(`${Date.now()}.jpg`, photo);
+    } catch (error) {
+      console.error('Could not upload photo', error);
+      return { error: 'Could not upload the photo. Try again.' };
     }
+  }
 
-    await writeCatalog(current ? products.map((p) => (p.id === newId ? product : p)) : [...products, product]);
-    });
-  } catch (error) {
-    console.error('Could not save product', error);
-    return { error: 'Could not save. Check the connection and try again.' };
+  // When editing, send the current photo back so the update does not wipe it.
+  if (id && !imageUrl) {
+    const current = await api<{ product?: ApiProduct } & ApiProduct>(`/products/${encodeURIComponent(id)}`);
+    if (!current.ok) return { error: current.error };
+    imageUrl = (current.data.product ?? current.data).image_url;
+  }
+
+  const body = { name, description: text('description', 1000), priceKobo: price * 100, imageUrl, stockHint: stock };
+  const saved = await api<{ product?: { id: string }; id?: string }>(id ? `/products/${encodeURIComponent(id)}` : '/products', { method: id ? 'PUT' : 'POST', body, token });
+  if (!saved.ok) return { error: saved.error };
+
+  // If the admin didn't touch the stock box, keep the live figure: orders may have changed it.
+  const productId = id || saved.data.product?.id || saved.data.id;
+  if (!id || stock !== Math.round(Number(form.get('stockWas')))) {
+    const res = productId ? await api(`/inventory/${encodeURIComponent(productId)}`, { method: 'PUT', body: { available: stock }, token }) : null;
+    if (!res?.ok) return { error: 'The product was saved, but its stock was not. Edit it and set the stock again.' };
   }
 
   revalidatePath('/', 'layout');
