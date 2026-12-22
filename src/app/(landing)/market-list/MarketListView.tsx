@@ -16,16 +16,16 @@ export default function MarketListView() {
   const text = () =>
     [
       'My Ñkaudua market list:',
-      ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.price ? ` - ${naira(i.price * i.qty)}` : ''}${i.note ? ` (${i.note})` : ''}`),
+      ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.unit ? ` ${i.unit.toLowerCase()}` : ''}${i.price ? ` - ${naira(i.price * i.qty)}` : ''}${i.note ? ` (${i.note})` : ''}`),
       ...(total ? ['', `Total: ${naira(total)}${unpriced ? ` (${unpriced} not priced yet)` : ''}`] : []),
     ].join('\n');
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-[22px] font-extrabold md:text-3xl">Market List</h1>
+      <h1 className="text-[22px] font-extrabold md:text-3xl">Write Your List</h1>
       <p className="mt-1 text-sm text-muted">Write down what you&apos;re going to buy and what you expect to pay. We&apos;ll add it up.</p>
 
-      <MarketSearch list={list} />
+      <MarketSearch items={list.items} upsert={list.upsert} />
 
       {/* The list, laid out like a handwritten sheet */}
       <section aria-label="Your list" className="mt-4 overflow-clip rounded-2xl border border-line bg-card shadow-card">
@@ -55,15 +55,15 @@ export default function MarketListView() {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white">
                       <button type="button" aria-label={`Less ${i.name}`} onClick={() => list.setQty(i.name, i.qty - 1)} className="grid size-8 place-items-center"><Minus size={14} /></button>
-                      <span className="min-w-5 text-center text-sm font-bold" aria-live="polite">{i.qty}</span>
+                      <span className="min-w-5 text-center text-sm font-bold" aria-live="polite">{i.qty}{i.unit ? <span className="ml-1 text-[12px] font-semibold text-muted">{i.unit.toLowerCase()}</span> : null}</span>
                       <button type="button" aria-label={`More ${i.name}`} onClick={() => list.setQty(i.name, i.qty + 1)} className="grid size-8 place-items-center"><Plus size={14} /></button>
                     </span>
                     <label className="flex h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
                       <span className="text-sm font-bold text-muted">₦</span>
                       <input
                         inputMode="numeric"
-                        aria-label={`Price for one ${i.name}`}
-                        placeholder="Price each"
+                        aria-label={`Price for one ${i.unit?.toLowerCase() ?? ''} ${i.name}`}
+                        placeholder={i.unit ? `Per ${i.unit.toLowerCase()}` : 'Price each'}
                         value={i.price ? i.price.toLocaleString('en-NG') : ''}
                         onChange={(e) => list.setPrice(i.name, Number(e.target.value.replace(/\D/g, '')))}
                         className="w-24 bg-transparent text-base font-semibold outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-[#9a9d98]"

@@ -17,7 +17,7 @@ export const MARKET_GROUPS: { id: string; label: string; items: string[] }[] = [
   {
     id: 'grains',
     label: 'Grains & Tubers',
-    items: ['Rice', 'Beans', 'Garri', 'Yam', 'Irish potatoes', 'Sweet potatoes', 'Cocoyam', 'Plantain', 'Semovita', 'Pap (Ogi)', 'Corn', 'Cassava (fufu)'],
+    items: ['Rice', 'Long grains rice', 'Short grains rice', 'Sand rice', 'Abakiliki rice', 'Basmati rice', 'Jasmine rice', 'Beans', 'Iron beans', 'Honey beans (Oloyin)', 'White beans', 'Garri', 'Yam', 'Irish potatoes', 'Sweet potatoes', 'Cocoyam', 'Plantain', 'Semovita', 'Pap (Ogi)', 'Corn', 'Cassava (fufu)'],
   },
   {
     id: 'soup',
@@ -35,3 +35,20 @@ export const MARKET_GROUPS: { id: string; label: string; items: string[] }[] = [
     items: ['Sugar', 'Milk', 'Tea', 'Bread', 'Noodles', 'Spaghetti', 'Tomato paste', 'Sardine', 'Custard', 'Oats'],
   },
 ];
+
+/* How each kind of item is measured when the shopper writes it down. */
+const DEFAULT_UNITS = ['Cup', 'Custards', 'Bag', 'Truck'];
+const UNITS: Record<string, string[]> = {
+  oils: ['Cup', 'Bottle', 'Litre', 'Keg'],
+  spices: ['Cup', 'Spoon', 'Pack', 'Bag'],
+  veg: ['Piece', 'Bunch', 'Basket', 'Bag'],
+  soup: ['Cup', 'Piece', 'Pack', 'Bag'],
+  protein: ['Piece', 'Kg', 'Pack', 'Crate'],
+  provisions: ['Pack', 'Tin', 'Carton', 'Bag'],
+};
+export const CUSTOM_UNITS = ['Piece', 'Pack', 'Bag', 'Kg'];
+export function unitsFor(name: string): string[] {
+  const group = MARKET_GROUPS.find((g) => g.items.some((i) => i.toLowerCase() === name.toLowerCase()));
+  if (!group) return CUSTOM_UNITS;
+  return UNITS[group.id] ?? DEFAULT_UNITS;
+}

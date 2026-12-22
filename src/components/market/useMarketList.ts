@@ -7,6 +7,7 @@ export interface ListItem {
   qty: number;
   note: string;
   price?: number; // naira for one, typed by the shopper
+  unit?: string; // how it is measured, e.g. Bag
 }
 
 /* The market list lives in the browser (localStorage) and every component using it stays in sync. */
@@ -56,8 +57,48 @@ export function useMarketList() {
     },
     setQty: (name: string, qty: number) => write(read().map((i) => (same(i.name, name) ? { ...i, qty: Math.min(99, Math.max(1, qty)) } : i))),
     setPrice: (name: string, price: number) => write(read().map((i) => (same(i.name, name) ? { ...i, price: Math.min(10_000_000, Math.max(0, price)) } : i))),
+    upsert: (name: string, patch: { qty: number; price?: number; unit?: string }) => {
+      const clean = name.trim().slice(0, 60);
+      if (!clean) return;
+      const next = { qty: Math.min(99, Math.max(1, Math.round(patch.qty) || 1)), price: patch.price ? Math.min(10_000_000, Math.max(0, patch.price)) : undefined, unit: patch.unit };
+      const cur = read();
+      write(cur.some((i) => same(i.name, clean)) ? cur.map((i) => (same(i.name, clean) ? { ...i, ...next } : i)) : [...cur, { name: clean, note: '', ...next }]);
+    },
     setNote: (name: string, note: string) => write(read().map((i) => (same(i.name, name) ? { ...i, note: note.slice(0, 80) } : i))),
     remove: (name: string) => write(read().filter((i) => !same(i.name, name))),
     clear: () => write([]),
+  };
+}
+
+/* Searches the shopper made, newest first, kept in the browser. */
+const RECENT = 'nk_market_recent';
+const RECENT_EVENT = 'nk-market-recent';
+const subRecent = (cb: () => void) => {
+  window.addEventListener(RECENT_EVENT, cb);
+  return () => window.removeEventListener(RECENT_EVENT, cb);
+};
+const rawRecent = () => localStorage.getItem(RECENT) ?? '[]';
+
+export function useRecentSearches() {
+  const raw = useSyncExternalStore(subRecent, rawRecent, () => '[]');
+  const items = useMemo(() => {
+    try {
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  }, [raw]);
+  const save = (next: string[]) => {
+    localStorage.setItem(RECENT, JSON.stringify(next));
+    window.dispatchEvent(new Event(RECENT_EVENT));
+  };
+  return {
+    items,
+    remember: (name: string) => {
+      const clean = name.trim().slice(0, 60);
+      if (clean) save([clean, ...items.filter((x) => !same(x, clean))].slice(0, 6));
+    },
+    clear: () => save([]),
   };
 }
