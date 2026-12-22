@@ -173,7 +173,6 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
           {(
             [
               { v: 'paystack', title: 'Pay Online', sub: '(Card, Bank Transfer, USSD)' },
-              { v: 'pay_on_delivery', title: 'Pay on Delivery', sub: '(Cash or transfer when it arrives)' },
             ] as const
           ).map((o) => (
             <label
