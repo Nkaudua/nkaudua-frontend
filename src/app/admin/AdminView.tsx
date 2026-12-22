@@ -8,7 +8,7 @@ import { RailNav, railTab } from './RailTab';
 import DeliveryPanel from './DeliveryPanel';
 import ActivityPanel from './panels/ActivityPanel';
 import AnalyticsPanel from './panels/AnalyticsPanel';
-import DashboardPanel from './panels/DashboardPanel';
+import OverviewPanel from './panels/OverviewPanel';
 import MarketPanel from './panels/MarketPanel';
 import OrdersPanel from './panels/OrdersPanel';
 import ProductsPanel from './panels/ProductsPanel';
@@ -40,7 +40,7 @@ export default function AdminView() {
         <aside className="sticky top-3 flex h-[calc(100vh-3.75rem)] w-[220px] flex-none flex-col items-stretch rounded-[30px] bg-[linear-gradient(180deg,#52066c,#3d0451)] py-3.5 shadow-lg max-sm:top-2 max-sm:h-[calc(100vh-2.5rem)] max-sm:w-[122px] max-sm:rounded-[26px] max-sm:py-3">
           <Link href="/" aria-label="Ñkaudua home" className="ml-3 flex flex-none items-center gap-2.5 max-sm:ml-2 max-sm:gap-1.5">
             <span className="grid size-11 flex-none place-items-center rounded-full bg-white text-xl font-extrabold text-brand-700 max-sm:size-9">Ñ</span>
-            <span className="leading-tight"><b className="block text-[15px] max-sm:text-[12px]">Ñkaudua</b><small className="text-[11px] text-white/70 max-sm:text-[10px]">Admin Panel</small></span>
+            <span className="leading-tight text-white"><b className="block text-[15px] max-sm:text-[12px]">Ñkaudua</b><small className="text-[11px] text-white/70 max-sm:text-[10px]">Admin Panel</small></span>
           </Link>
           <RailNav label="Admin" items={NAV} value={section} onChange={setSection} />
           <button type="button" title="Logout" aria-label="Logout" onClick={() => logout()} className={railTab(false)}>
@@ -65,7 +65,7 @@ export default function AdminView() {
           </header>
 
           <div className="mt-3 min-h-[calc(100%-4.25rem)] rounded-[28px] bg-[#f6f4f8] p-5 max-sm:rounded-[22px] max-sm:p-3">
-            {section === 'Dashboard' && <DashboardPanel go={setSection} />}
+            {section === 'Dashboard' && <OverviewPanel showTeam={false} go={(s) => NAV.some((n) => n.label === s) && setSection(s as Section)} />}
             {section === 'Orders' && <OrdersPanel />}
             {section === 'Delivery' && <DeliveryPanel />}
             {section === 'Products' && <ProductsPanel />}

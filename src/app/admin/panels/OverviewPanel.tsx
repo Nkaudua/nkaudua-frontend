@@ -47,12 +47,12 @@ function Section({ title, onOpen, children }: { title: string; onOpen?: () => vo
   );
 }
 
-export default function OverviewPanel({ go }: { go: (section: string) => void }) {
+export default function OverviewPanel({ go, showTeam = true }: { go: (section: string) => void; showTeam?: boolean }) {
   const [period, setPeriod] = useState<Period>('7d');
   const sales = useAdminGet<Obj>(`/admin/analytics?period=${period}`);
   const orders = useAdminGet<Obj>('/admin/orders?limit=1');
   const stock = useAdminGet<Obj>('/admin/inventory?lowOnly=true');
-  const staff = useAdminGet<Obj>('/admin/staff');
+  const staff = useAdminGet<Obj>(showTeam ? '/admin/staff' : null);
   const audit = useAdminGet<Obj>('/admin/audit?limit=6');
   const [unpriced, setUnpriced] = useState<{ total: number; missing: string[] } | null>(null);
 
@@ -127,7 +127,7 @@ export default function OverviewPanel({ go }: { go: (section: string) => void })
     </Section>
   </div>
 
-  <div className="grid grid-cols-3 gap-4 max-[1100px]:grid-cols-1">
+  <div className={cn('grid gap-4 max-[1100px]:grid-cols-1', showTeam ? 'grid-cols-3' : 'grid-cols-2')}>
     <Section title={`Low stock${low.length ? ` (${low.length})` : ''}`} onOpen={() => go('Stock')}>
       {stock.loading && !stock.data ? <p className="text-sm text-muted">Loading...</p> : !low.length ? <p className="text-sm text-muted">Every product is well stocked.</p> : (
         <ul className="space-y-2">
@@ -155,7 +155,7 @@ export default function OverviewPanel({ go }: { go: (section: string) => void })
       )}
     </Section>
 
-    <Section title={`Team${team.length ? ` (${team.length})` : ''}`} onOpen={() => go('Admins')}>
+    {showTeam && (<Section title={`Team${team.length ? ` (${team.length})` : ''}`} onOpen={() => go('Admins')}>
       {staff.loading && !staff.data ? <p className="text-sm text-muted">Loading...</p> : !team.length ? <p className="text-sm text-muted">No staff listed.</p> : (
         <ul className="space-y-2">
           {team.slice(0, 6).map((e) => (
@@ -167,7 +167,7 @@ export default function OverviewPanel({ go }: { go: (section: string) => void })
           <li className="flex items-center gap-1.5 pt-1 text-xs text-muted"><Users size={13} /> Add or remove admins under Admins.</li>
         </ul>
       )}
-    </Section>
+    </Section>)}
   </div>
 
   <Section title="Recent activity" onOpen={() => go('Activity')}>
