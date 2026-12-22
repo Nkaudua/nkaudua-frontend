@@ -1,11 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Truck } from 'lucide-react';
+import { ArrowRight, Beef, Bird, Drumstick, Snowflake, Truck, type LucideIcon } from 'lucide-react';
 import TopBar from './TopBar';
 import PickCard from './PickCard';
 import PromoCard from './PromoCard';
 import { loadProducts } from '@/lib/catalog';
 import { CATEGORIES } from '@/lib/products';
+
+const CATEGORY_ICON: Record<string, LucideIcon> = { live: Bird, dressed: Drumstick, frozen: Snowflake, processed: Beef };
 
 const SLIDES = [
   { promo: true, href: '/shop', title: 'Student special', text: '', cta: '' },
@@ -30,8 +32,11 @@ export default async function LandingPage() {
             {CATEGORIES.map((c) => (
               <li key={c.id} className="flex-none">
                 <Link href={`/shop?cat=${c.id}`} className="flex w-[74px] flex-col items-center gap-2 text-center md:w-28">
-                  <span className="relative size-[66px] overflow-hidden rounded-full shadow-card ring-2 ring-brand-100 md:size-24">
-                    <Image src={c.image} alt="" fill sizes="80px" className="object-cover" />
+                  <span className="grid size-[66px] place-items-center rounded-full bg-brand-50 text-brand-700 shadow-card ring-2 ring-brand-100 transition hover:bg-brand-100 md:size-24">
+                    {(() => {
+                      const Icon = CATEGORY_ICON[c.id] ?? Bird;
+                      return <Icon className="size-7 md:size-10" strokeWidth={1.8} />;
+                    })()}
                   </span>
                   <span className="text-[12.5px] font-semibold leading-tight">{c.name}</span>
                 </Link>
