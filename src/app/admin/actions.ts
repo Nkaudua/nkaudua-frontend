@@ -28,9 +28,6 @@ export async function superLogin(previous: LoginState, form: FormData): Promise<
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   const code = String(form.get('code') ?? '').trim();
   if (!previous.sentTo) {
-    // Only super admin emails get a code from this page.
-    const listed = (process.env.SUPER_ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim());
-    if (!listed.includes(email)) return { error: 'This email is not a super admin.' };
     const error = await sendCode(email);
     return error ? { error } : { sentTo: email };
   }

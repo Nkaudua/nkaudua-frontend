@@ -65,7 +65,7 @@ export default function SuperShell() {
             {section === 'Overview' && <OverviewPanel go={go} />}
             {section === 'Admins' && (
               <>
-                <p className="mb-3 rounded-[20px] bg-white px-4 py-3 text-sm text-ink-2">Only you can add or remove admins. A new admin can sign in at <b>/admin/login</b> with their email code. Removing one ends their access within 12 hours.</p>
+                <p className="mb-3 rounded-[20px] bg-white px-4 py-3 text-sm text-ink-2">Only super admins can add, remove or change the role of staff. New staff sign in at <b>/admin/login</b> with their email code. Removing someone ends their access within 12 hours.</p>
                 <StaffPanel />
               </>
             )}
