@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getToken, isAdmin, sendCode, signIn, signOut, type LoginState } from '@/lib/admin-auth';
+import { getToken, isAdmin, isSuperAdmin, sendCode, signIn, signOut, type LoginState } from '@/lib/admin-auth';
 import { api } from '@/lib/api';
 
 export type AdminState = { ok?: boolean; error?: string };
@@ -22,6 +22,30 @@ export async function login(previous: LoginState, form: FormData): Promise<Login
   const error = await signIn(email, code, true);
   if (error) return { sentTo: email, error };
   redirect('/admin');
+}
+
+export async function superLogin(previous: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const code = String(form.get('code') ?? '').trim();
+  if (!previous.sentTo) {
+    // Only super admin emails get a code from this page.
+    const listed = (process.env.SUPER_ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim());
+    if (!listed.includes(email)) return { error: 'This email is not a super admin.' };
+    const error = await sendCode(email);
+    return error ? { error } : { sentTo: email };
+  }
+  if (form.get('intent') === 'resend') {
+    const error = await sendCode(email);
+    return error ? { sentTo: email, error } : { sentTo: email, notice: 'We sent you a new code.' };
+  }
+  const error = await signIn(email, code, true, true);
+  if (error) return { sentTo: email, error };
+  redirect('/super');
+}
+
+export async function superLogout() {
+  await signOut();
+  redirect('/super/login');
 }
 
 export async function logout() {
@@ -46,6 +70,8 @@ const ALLOWED: [string, RegExp][] = [
 export async function adminRequest(method: string, path: string, body?: unknown): Promise<AdminReply> {
   if (!(await isAdmin())) return { ok: false, error: 'Your session ended. Sign in again.', expired: true };
   if (!ALLOWED.some(([m, re]) => m === method && re.test(path))) return { ok: false, error: 'That request is not allowed.' };
+  // Adding and removing admins is for the super admin only.
+  if (/^\/admin\/staff/.test(path) && !(await isSuperAdmin())) return { ok: false, error: 'Only the super admin can manage admins.' };
   const res = await api<unknown>(path, { method, body, token: await getToken() });
   if (res.ok) {
     if (method !== 'GET') revalidatePath('/', 'layout');

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Boxes, ClipboardList, Crown, History, House, ListChecks, LogOut, Package, TrendingUp, Truck, Users, type LucideIcon } from 'lucide-react';
+import { Boxes, ClipboardList, History, House, ListChecks, LogOut, Package, TrendingUp, Truck, type LucideIcon } from 'lucide-react';
 import { logout } from './actions';
 import { RailButton, railTab } from './RailTab';
 import DeliveryPanel from './DeliveryPanel';
@@ -12,11 +12,10 @@ import DashboardPanel from './panels/DashboardPanel';
 import MarketPanel from './panels/MarketPanel';
 import OrdersPanel from './panels/OrdersPanel';
 import ProductsPanel from './panels/ProductsPanel';
-import StaffPanel from './panels/StaffPanel';
 import StockPanel from './panels/StockPanel';
 import { cn } from '@/lib/format';
 
-type Section = 'Dashboard' | 'Orders' | 'Delivery' | 'Products' | 'Stock' | 'Market list' | 'Sales' | 'Staff' | 'Activity';
+type Section = 'Dashboard' | 'Orders' | 'Delivery' | 'Products' | 'Stock' | 'Market list' | 'Sales' | 'Activity';
 
 const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Dashboard', icon: House },
@@ -26,7 +25,6 @@ const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Stock', icon: Boxes },
   { label: 'Market list', icon: ListChecks },
   { label: 'Sales', icon: TrendingUp },
-  { label: 'Staff', icon: Users },
   { label: 'Activity', icon: History },
 ];
 
@@ -50,9 +48,6 @@ export default function AdminView() {
               </RailButton>
             ))}
           </nav>
-          <Link href="/admin/super" title="Super admin" aria-label="Super admin" className={railTab(false)}>
-            <Crown size={20} />
-          </Link>
           <button type="button" title="Logout" aria-label="Logout" onClick={() => logout()} className={railTab(false)}>
             <LogOut size={20} />
           </button>
@@ -82,8 +77,7 @@ export default function AdminView() {
             {section === 'Stock' && <StockPanel />}
             {section === 'Market list' && <MarketPanel />}
             {section === 'Sales' && <AnalyticsPanel />}
-            {section === 'Staff' && <StaffPanel />}
-            {section === 'Activity' && <ActivityPanel />}
+              {section === 'Activity' && <ActivityPanel />}
           </div>
         </div>
       </div>
