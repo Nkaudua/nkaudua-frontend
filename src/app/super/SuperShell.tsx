@@ -13,7 +13,7 @@ import OverviewPanel from '../admin/panels/OverviewPanel';
 import ProductsPanel from '../admin/panels/ProductsPanel';
 import StaffPanel from '../admin/panels/StaffPanel';
 import StockPanel from '../admin/panels/StockPanel';
-import { RailButton, railTab } from '../admin/RailTab';
+import { RailNav, railTab } from '../admin/RailTab';
 
 const SECTIONS = ['Overview', 'Admins', 'Orders', 'Delivery', 'Products', 'Stock', 'Market list', 'Sales', 'Activity'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -43,13 +43,7 @@ export default function SuperShell() {
             <span className="grid size-11 flex-none place-items-center rounded-full bg-white text-brand-700 max-sm:size-9"><Crown size={21} /></span>
             <span className="leading-tight text-white"><b className="block text-[15px] max-sm:text-[12px]">Ñkaudua</b><small className="text-[11px] text-white/70 max-sm:text-[10px]">Super Admin</small></span>
           </Link>
-          <nav aria-label="Super admin" className="mt-4 flex min-h-0 w-full flex-1 flex-col items-stretch py-5">
-            {NAV.map(({ label, icon: Icon }) => (
-              <RailButton key={label} active={section === label} title={label} aria-label={label} onClick={() => setSection(label)}>
-                <Icon size={20} className="flex-none" /> {label}
-              </RailButton>
-            ))}
-          </nav>
+          <RailNav label="Super admin" items={NAV} value={section} onChange={setSection} />
           <button type="button" title="Logout" aria-label="Logout" onClick={() => superLogout()} className={railTab(false)}>
             <LogOut size={20} className="flex-none" /> Logout
           </button>

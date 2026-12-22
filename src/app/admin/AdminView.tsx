@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Boxes, ClipboardList, History, House, ListChecks, LogOut, Package, TrendingUp, Truck, type LucideIcon } from 'lucide-react';
 import { logout } from './actions';
-import { RailButton, railTab } from './RailTab';
+import { RailNav, railTab } from './RailTab';
 import DeliveryPanel from './DeliveryPanel';
 import ActivityPanel from './panels/ActivityPanel';
 import AnalyticsPanel from './panels/AnalyticsPanel';
@@ -42,13 +42,7 @@ export default function AdminView() {
             <span className="grid size-11 flex-none place-items-center rounded-full bg-white text-xl font-extrabold text-brand-700 max-sm:size-9">Ñ</span>
             <span className="leading-tight"><b className="block text-[15px] max-sm:text-[12px]">Ñkaudua</b><small className="text-[11px] text-white/70 max-sm:text-[10px]">Admin Panel</small></span>
           </Link>
-          <nav aria-label="Admin" className="mt-4 flex min-h-0 w-full flex-1 flex-col items-stretch py-5">
-            {NAV.map(({ label, icon: Icon }) => (
-              <RailButton key={label} active={section === label} title={label} aria-label={label} onClick={() => setSection(label)}>
-                <Icon size={20} className="flex-none" /> {label}
-              </RailButton>
-            ))}
-          </nav>
+          <RailNav label="Admin" items={NAV} value={section} onChange={setSection} />
           <button type="button" title="Logout" aria-label="Logout" onClick={() => logout()} className={railTab(false)}>
             <LogOut size={20} className="flex-none" /> Logout
           </button>
