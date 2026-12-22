@@ -9,6 +9,7 @@ import { useMarketList } from '@/components/market/useMarketList';
 import { useCart } from '@/context/CartContext';
 import { useProducts } from '@/context/ProductsContext';
 import { cn, naira } from '@/lib/format';
+import { interpretVoice, type VoiceAction } from '@/lib/voice-ai';
 import type { Product } from '@/lib/products';
 import { asksToSearch, mentionsCart, parseQuery, parseRefs, searchProducts, steps, wantsAdd, wantsCartRead, wantsCheckout, wantsEnd, wantsGoCart, wantsHelp } from './intent';
 import { parseOrder, type Entry } from './parse';
@@ -49,6 +50,8 @@ export default function VoiceAssistant() {
   const quiet = useRef(0);
   const shown = useRef<Product[]>([]);
   const handler = useRef<(text: string) => Promise<void>>(async () => {});
+  const aiOff = useRef(false); // no key on the server, so stop asking
+  const history = useRef<{ said: string; reply: string }[]>([]);
 
   const speak = useCallback((text: string) => {
     setReply(text);
@@ -123,6 +126,7 @@ export default function VoiceAssistant() {
     setOpen(true);
     setResults([]);
     shown.current = [];
+    history.current = [];
     setHeard('');
     await speak('Hi! What would you like today? You can say, show me wings under six thousand naira.');
     listen();
@@ -157,6 +161,58 @@ export default function VoiceAssistant() {
     if (added.length) parts.push(`Added ${added.join(' and ')} to your cart. Your cart total is ${say(cart.subtotal + extra)}.`);
     if (sold.length) parts.push(`${sold.join(' and ')} ${sold.length > 1 ? 'are' : 'is'} out of stock.`);
     return parts.join(' ');
+  };
+
+  /* Show a set of products on screen and read out the first few. */
+  const showProducts = (found: Product[]) => {
+    shown.current = found.slice(0, SHOWN);
+    setResults(shown.current);
+    if (!found.length) return 'I could not find that. Try another name, or a different price.';
+    const top = shown.current.slice(0, 3).map((p, i) => `${i + 1}, ${p.name}, ${say(p.price)}`).join('. ');
+    const more = found.length > shown.current.length ? ` I am showing the first ${SHOWN}.` : '';
+    return `I found ${found.length} product${found.length > 1 ? 's' : ''}.${more} ${top}.`;
+  };
+
+  /* Carry out what the AI decided. Returns what to say, or '__end__'. */
+  const perform = (actions: VoiceAction[]): string[] => {
+    const out: string[] = [];
+    let batch: [Product, number][] = [];
+    const flush = () => {
+      if (batch.length) out.push(addToCart(batch));
+      batch = [];
+    };
+    for (const a of actions) {
+      if (a.type === 'add_to_cart') {
+        const p = products.find((x) => x.id === a.productId);
+        if (p) batch.push([p, a.quantity]);
+        continue;
+      }
+      flush();
+      if (a.type === 'show_products') {
+        const found = a.productIds.map((id) => products.find((x) => x.id === id)).filter((x): x is Product => !!x);
+        out.push(showProducts(found));
+      } else if (a.type === 'add_to_market_list') {
+        const current = list.items.find((i) => i.name.toLowerCase() === a.item.toLowerCase());
+        list.add(a.item);
+        list.setQty(a.item, (current?.qty ?? 0) + a.quantity);
+        if (a.pricePerUnit) list.setPrice(a.item, a.pricePerUnit);
+        out.push(`Added ${a.quantity} ${a.item} to your market list.`);
+      } else if (a.type === 'read_cart') {
+        out.push(cart.count ? `You have ${cart.count} item${cart.count > 1 ? 's' : ''} in your cart, ${say(cart.subtotal)} in total.` : 'Your cart is empty.');
+      } else if (a.type === 'go_to_cart') {
+        router.push('/cart');
+        out.push('Opening your cart.');
+      } else if (a.type === 'checkout') {
+        router.push('/checkout');
+        out.push('Taking you to checkout.');
+      } else if (a.type === 'help') {
+        out.push(`You can ask for products, like ${TRY.toLowerCase().replace('₦', 'N')}. You can also say, what is in my cart, or, go to checkout.`);
+      } else if (a.type === 'end') {
+        return ['__end__'];
+      }
+    }
+    flush();
+    return out;
   };
 
   const understand = (part: string): string => {
@@ -213,34 +269,46 @@ export default function VoiceAssistant() {
 
     // "show me frozen wings under 6000"
     const q = parseQuery(part);
-    if (asksToSearch(part) || !q.everything || wantsAdd(part)) {
-      const found = searchProducts(products, q);
-      shown.current = found.slice(0, SHOWN);
-      setResults(shown.current);
-      if (!found.length) return 'I could not find that. Try another name, or a different price.';
-      const top = shown.current.slice(0, 3).map((p, i) => `${i + 1}, ${p.name}, ${say(p.price)}`).join('. ');
-      const more = found.length > shown.current.length ? ` I am showing the first ${SHOWN}.` : '';
-      return `I found ${found.length} product${found.length > 1 ? 's' : ''}.${more} ${top}.`;
-    }
+    if (asksToSearch(part) || !q.everything || wantsAdd(part)) return showProducts(searchProducts(products, q));
     return 'Sorry, I did not catch that. Try asking for a product, like wings, or say help.';
   };
 
   handler.current = async (text: string) => {
     setStatus('thinking');
-    const replies: string[] = [];
-    const parts = steps(text);
-    for (const part of parts) {
-      const r = understand(part);
-      if (r === '__end__') {
-        await speak('Okay, bye!');
-        end();
-        return;
+    let replies: string[] | null = null;
+
+    // First choice: the AI. If it is off, busy or fails, the built-in rules below take over.
+    if (!aiOff.current) {
+      try {
+        const r = await interpretVoice({ text, shown: shown.current.map((p) => p.id), history: history.current });
+        if (r.ok) {
+          replies = perform(r.actions);
+          if (r.say) replies.push(r.say);
+        } else if (r.reason === 'off') aiOff.current = true;
+      } catch {
+        /* network trouble: fall back */
       }
-      replies.push(r);
+    }
+    if (!alive.current) return;
+    if (!replies?.length) {
+      replies = [];
+      for (const part of steps(text)) {
+        const r = understand(part);
+        replies.push(r);
+        if (r === '__end__') break;
+      }
+    }
+
+    if (replies.includes('__end__')) {
+      await speak('Okay, bye!');
+      end();
+      return;
     }
     // A search that nothing followed: tell them what to do next.
     if (/^I found \d/.test(replies[replies.length - 1] ?? '')) replies.push('Say add the first one, or tell me what else you would like.');
-    await speak(replies.join(' '));
+    const spoken = replies.join(' ');
+    history.current = [...history.current, { said: text, reply: spoken }].slice(-3);
+    await speak(spoken);
     if (alive.current) listen();
   };
 
