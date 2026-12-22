@@ -23,8 +23,8 @@ const SHORT: Record<string, string[]> = {
   'breast-fillet': ['breast fillet', 'chicken breast'],
   'gizzard-pack': ['gizzard', 'gizzard and liver'],
 };
-// "Fresh pepper (Ata rodo)" can be asked for by either name.
-const MARKET: Entry[] = MARKET_GROUPS.flatMap((g) => g.items).map((name) => ({ kind: 'list', id: name, name, aliases: name.match(/^(.*) \((.*)\)$/)?.slice(1) ?? [] }));
+// "Fresh pepper (Ata rodo)" can be asked for by either name. Chicken itself is sold in the store, so it is not a market list item here.
+const MARKET: Entry[] = MARKET_GROUPS.flatMap((g) => g.items).filter((name) => name !== 'Chicken').map((name) => ({ kind: 'list', id: name, name, aliases: name.match(/^(.*) \((.*)\)$/)?.slice(1) ?? [] }));
 
 const SHOWN = 6;
 const TRY = 'Show me wings and drumsticks under ₦6,000, then add the first one to my cart';
@@ -187,7 +187,9 @@ export default function VoiceAssistant() {
 
     // "add two wings and a bag of rice"
     if (wantsAdd(part)) {
-      const entries: Entry[] = [...products.map((p): Entry => ({ kind: 'cart', id: p.id, name: p.name, aliases: SHORT[p.id] ?? [] })), ...MARKET];
+      // Store products go to the cart. Other groceries go to the market list. Saying "cart" or "market list" decides it.
+      const cartItems = products.map((p): Entry => ({ kind: 'cart', id: p.id, name: p.name, aliases: SHORT[p.id] ?? [] }));
+      const entries = /\bmarket list\b/i.test(part) ? MARKET : /\b(cart|basket)\b/i.test(part) ? cartItems : [...cartItems, ...MARKET];
       const lines = parseOrder(part, entries);
       if (lines.length) {
         const said: string[] = [];
@@ -211,7 +213,7 @@ export default function VoiceAssistant() {
 
     // "show me frozen wings under 6000"
     const q = parseQuery(part);
-    if (asksToSearch(part) || !q.everything) {
+    if (asksToSearch(part) || !q.everything || wantsAdd(part)) {
       const found = searchProducts(products, q);
       shown.current = found.slice(0, SHOWN);
       setResults(shown.current);
