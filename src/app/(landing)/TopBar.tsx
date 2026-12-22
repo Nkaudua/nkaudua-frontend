@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ListChecks, MapPin, Menu, Search, ShoppingCart, X } from 'lucide-react';
+import { Bell, ListChecks, MapPin, Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { useMarketList } from '@/components/market/useMarketList';
 import Logo from '@/components/Logo';
 import VoiceOrder from '@/components/voice/VoiceOrder';
@@ -15,7 +15,7 @@ const links = [
   { href: '/track', label: 'Track Order' },
 ];
 
-const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/account', label: 'Account' }, { href: '/shop#contact', label: 'Contact' }];
+const menuLinks = [{ href: '/', label: 'Home' }, ...links, { href: '/notifications', label: 'Notifications' }, { href: '/account', label: 'Account' }, { href: '/shop#contact', label: 'Contact' }];
 
 export default function TopBar() {
   const router = useRouter();
@@ -100,6 +100,9 @@ export default function TopBar() {
         <Link href="/market-list" aria-label={`Market list, ${list.count} items`} className="relative ml-auto hidden size-12 flex-none place-items-center rounded-xl bg-white/15 transition hover:bg-white/25 md:grid">
           <ListChecks size={22} />
           {list.count > 0 && <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-500 px-1 text-[10.5px] font-extrabold text-white">{list.count}</span>}
+        </Link>
+        <Link href="/notifications" aria-label="Notifications" className="grid size-11 flex-none place-items-center rounded-xl bg-white/15 transition hover:bg-white/25 md:size-12">
+          <Bell size={22} />
         </Link>
         <Link href="/cart" aria-label={`Cart, ${count} items`} className="relative grid size-11 md:ml-0 md:size-12 flex-none place-items-center rounded-xl bg-white/15 transition hover:bg-white/25">
           <ShoppingCart size={22} />

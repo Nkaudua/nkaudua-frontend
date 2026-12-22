@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
     if (launched) return [entry];
     return [
       { ...entry, has: [staging] },
-      { source: '/:path((?!coming-soon|preview|_next|images|favicon\\.ico|icon\\.png|apple-icon\\.png).+)', destination: '/', permanent: false, missing: locked }];
+      { source: '/:path((?!coming-soon|preview|order-status|_next|images|favicon\\.ico|icon\\.png|apple-icon\\.png).+)', destination: '/', permanent: false, missing: locked }];
   },
 };
 

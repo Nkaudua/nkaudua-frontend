@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { unitPrice } from '@/components/market/prices';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { useProducts } from '@/context/ProductsContext';
 import type { Product } from '@/lib/products';
 
@@ -47,6 +47,7 @@ const MARKET_KEY = 'nk_cart_market';
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const products = useProducts();
+  const { unitPrice } = useMarketCatalog();
   const [items, setItems] = useState<CartItem[]>([]);
   const [market, setMarket] = useState<MarketLine[]>([]);
   const [ready, setReady] = useState(false);
@@ -137,7 +138,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clear,
       notify,
     };
-  }, [items, market, products, ready, add, setQty, remove, clear, notify, addMarket, setMarketQty, removeMarket]);
+  }, [items, market, products, ready, add, setQty, remove, clear, notify, addMarket, setMarketQty, removeMarket, unitPrice]);
 
   return (
     <CartContext.Provider value={value}>

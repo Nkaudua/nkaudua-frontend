@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react';
 import QtyStepper from '@/components/QtyStepper';
 import { useCart } from '@/context/CartContext';
-import { MARKET_SERVICE_FEE, priceFor, unitPrice } from '@/components/market/prices';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
+import { MARKET_SERVICE_FEE } from '@/components/market/prices';
 import { naira } from '@/lib/format';
 
 export default function CartPage() {
   const { ready, lines, count, subtotal, market, marketTotal, setMarketQty, removeMarket, setQty, remove, clear } = useCart();
 
+  const { priceFor, unitPrice } = useMarketCatalog();
   const fee = market.length ? MARKET_SERVICE_FEE : 0;
 
   if (!ready) return <div className="min-h-[50vh]" />;

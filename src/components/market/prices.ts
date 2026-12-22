@@ -1,13 +1,13 @@
-/* Fixed market prices, in naira, for one measurement of an item.
-   PLACEHOLDER VALUES: edit them here until the backend can supply admin-set prices.
-   When it can, replace priceFor() with a lookup against that API and keep everything else the same. */
+/* Starting prices, in naira, for one measurement of an item. PLACEHOLDER VALUES.
+   The shop uses these until an admin saves the market list in the admin panel (Supabase), which then takes over.
+   The "Use the built-in list" button in the admin panel copies these into the database. */
 
 type Row = Record<string, number>;
 
 /* Grains are measured Cup / Custards / Bag / Truck. One cup price fills in the rest. */
 const grain = (cup: number): Row => ({ Cup: cup, Custards: cup * 3, Bag: cup * 150, Truck: cup * 8000 });
 
-const PRICES: Record<string, Row> = {
+export const DEFAULT_PRICES: Record<string, Row> = {
   Rice: grain(500),
   'Long grains rice': grain(550),
   'Short grains rice': grain(450),
@@ -22,16 +22,6 @@ const PRICES: Record<string, Row> = {
   Garri: grain(300),
 };
 
-const table = new Map(Object.entries(PRICES).map(([name, row]) => [name.toLowerCase(), row]));
-
-/* The fixed price for one measurement of an item, or undefined when no price has been set yet. */
-export function priceFor(name: string, unit?: string): number | undefined {
-  if (!unit) return undefined;
-  return table.get(name.trim().toLowerCase())?.[unit];
-}
-
-/* What one of this list item costs: the fixed price when there is one, else what the shopper wrote. */
-export const unitPrice = (item: { name: string; unit?: string; price?: number }) => priceFor(item.name, item.unit) ?? item.price;
 
 /* Charged once on an order that includes market list items (we do the market shopping for the customer). */
 export const MARKET_SERVICE_FEE = 1500;

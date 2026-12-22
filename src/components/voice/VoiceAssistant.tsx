@@ -2,9 +2,9 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Mic, MicOff, PhoneOff, Plus, X } from 'lucide-react';
-import { MARKET_GROUPS } from '@/components/market/items';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { useMarketList } from '@/components/market/useMarketList';
 import { useCart } from '@/context/CartContext';
 import { useProducts } from '@/context/ProductsContext';
@@ -24,8 +24,6 @@ const SHORT: Record<string, string[]> = {
   'breast-fillet': ['breast fillet', 'chicken breast'],
   'gizzard-pack': ['gizzard', 'gizzard and liver'],
 };
-// "Fresh pepper (Ata rodo)" can be asked for by either name. Chicken itself is sold in the store, so it is not a market list item here.
-const MARKET: Entry[] = MARKET_GROUPS.flatMap((g) => g.items).filter((name) => name !== 'Chicken').map((name) => ({ kind: 'list', id: name, name, aliases: name.match(/^(.*) \((.*)\)$/)?.slice(1) ?? [] }));
 
 const SHOWN = 6;
 const TRY = 'Show me wings and drumsticks under ₦6,000, then add the first one to my cart';
@@ -38,6 +36,9 @@ export default function VoiceAssistant() {
   const cart = useCart();
   const products = useProducts();
   const list = useMarketList();
+  const { names } = useMarketCatalog();
+  // "Fresh pepper (Ata rodo)" can be asked for by either name. Chicken itself is sold in the store, so it is not a market list item here.
+  const MARKET = useMemo<Entry[]>(() => names.filter((name) => name !== 'Chicken').map((name) => ({ kind: 'list', id: name, name, aliases: name.match(/^(.*) \((.*)\)$/)?.slice(1) ?? [] })), [names]);
 
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>('idle');

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
+import { Bell, ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import Logo from './Logo';
 import VoiceOrder from './voice/VoiceOrder';
 import { useCart } from '@/context/CartContext';
@@ -62,6 +62,9 @@ export default function Header() {
         </button>
         <SearchBox className="max-w-[520px] flex-1 max-[900px]:hidden" />
         <div className="ml-auto flex items-center gap-[22px] max-[900px]:gap-3.5">
+          <Link href="/notifications" aria-label="Notifications" className="grid place-items-center p-1">
+            <Bell size={22} />
+          </Link>
           <Link href="/account" className="inline-flex items-center gap-1.5 text-sm font-semibold max-[900px]:hidden">
             <User size={22} /> Account <ChevronDown size={16} />
           </Link>
@@ -111,6 +114,7 @@ export default function Header() {
               </div>
             </div>
             <Link href="/market-list" className={cn(navItem, is('/market-list') && activeItem)}>Market List</Link>
+            <Link href="/notifications" className={cn(navItem, 'min-[901px]:hidden', is('/notifications') && activeItem)}>Notifications</Link>
             <Link href="/#contact" className={navItem}>Contact</Link>
           </div>
           <Link href="/track" className="btn-pill-green px-[22px] py-2 text-center text-[14.5px] hover:from-brand-600 hover:to-brand-600">

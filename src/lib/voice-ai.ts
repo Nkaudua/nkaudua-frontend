@@ -8,8 +8,9 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GoogleGenAI } from '@google/genai';
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { MARKET_GROUPS } from '@/components/market/items';
+import { catalogNames } from '@/components/market/catalog';
 import { loadProducts } from './catalog';
+import { loadMarketCatalog } from './market-load';
 
 const MODEL = process.env.VOICE_MODEL || 'claude-haiku-5-5';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
@@ -42,8 +43,6 @@ export interface VoiceTurn {
   shown: string[]; // product ids on screen right now, in the order the shopper sees them
   history?: { said: string; reply: string }[];
 }
-
-const MARKET_ITEMS = MARKET_GROUPS.flatMap((g) => g.items);
 
 /* A small in-memory limit. On serverless hosting each server instance keeps its own count, so treat it as a brake, not a wall. */
 const seen = new Map<string, number[]>();
@@ -96,6 +95,7 @@ export async function interpretVoice(turn: VoiceTurn): Promise<VoiceResult> {
 
   try {
     const products = await loadProducts();
+    const MARKET_ITEMS = catalogNames(await loadMarketCatalog());
     const byId = new Map(products.map((p) => [p.id, p]));
     const shown = (Array.isArray(turn.shown) ? turn.shown : []).filter((id) => byId.has(id)).slice(0, 12);
 

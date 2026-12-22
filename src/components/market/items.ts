@@ -47,8 +47,4 @@ const UNITS: Record<string, string[]> = {
   provisions: ['Pack', 'Tin', 'Carton', 'Bag'],
 };
 export const CUSTOM_UNITS = ['Piece', 'Pack', 'Bag', 'Kg'];
-export function unitsFor(name: string): string[] {
-  const group = MARKET_GROUPS.find((g) => g.items.some((i) => i.toLowerCase() === name.toLowerCase()));
-  if (!group) return CUSTOM_UNITS;
-  return UNITS[group.id] ?? DEFAULT_UNITS;
-}
+export const unitsForGroup = (groupId: string): string[] => UNITS[groupId] ?? DEFAULT_UNITS;

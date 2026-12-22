@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Copy, Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { priceFor, unitPrice } from '@/components/market/prices';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { useMarketList } from '@/components/market/useMarketList';
 import MarketSearch from './MarketSearch';
 import { naira } from '@/lib/format';
@@ -12,6 +12,7 @@ import { naira } from '@/lib/format';
 export default function MarketListView() {
   const list = useMarketList();
   const cart = useCart();
+  const { priceFor, unitPrice } = useMarketCatalog();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
 

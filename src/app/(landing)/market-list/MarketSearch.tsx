@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, Minus, Plus, Search, X } from 'lucide-react';
-import { MARKET_GROUPS, unitsFor } from '@/components/market/items';
-import { priceFor } from '@/components/market/prices';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { useRecentSearches, type ListItem } from '@/components/market/useMarketList';
 import { cn, naira } from '@/lib/format';
 
@@ -11,8 +10,6 @@ interface Props {
   items: ListItem[];
   upsert: (name: string, patch: { qty: number; price?: number; unit?: string }) => void;
 }
-
-const ALL = MARKET_GROUPS.flatMap((g) => g.items);
 
 /* "Basmati Rice" searched with "rice": the matching part is bold. */
 function Marked({ text, query }: { text: string; query: string }) {
@@ -28,6 +25,7 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 export default function MarketSearch({ items, upsert }: Props) {
+  const { names: ALL } = useMarketCatalog();
   const recent = useRecentSearches();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -171,6 +169,7 @@ export default function MarketSearch({ items, upsert }: Props) {
 
 /* The purple card: how it is measured, how many, and the price. */
 function AddCard({ name, existing, onDone, onClose }: { name: string; existing?: ListItem; onClose: () => void; onDone: (patch: { qty: number; price?: number; unit: string }) => void }) {
+  const { unitsFor, priceFor } = useMarketCatalog();
   const units = unitsFor(name);
   const [unit, setUnit] = useState(existing?.unit && units.includes(existing.unit) ? existing.unit : units[0]);
   const [qty, setQty] = useState(existing?.qty ?? 1);

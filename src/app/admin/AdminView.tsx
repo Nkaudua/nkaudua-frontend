@@ -3,19 +3,20 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Boxes, ClipboardList, History, House, LogOut, Package, TrendingUp, Truck, Users, type LucideIcon } from 'lucide-react';
+import { Boxes, ClipboardList, History, House, ListChecks, LogOut, Package, TrendingUp, Truck, Users, type LucideIcon } from 'lucide-react';
 import { logout } from './actions';
 import DeliveryPanel from './DeliveryPanel';
 import ActivityPanel from './panels/ActivityPanel';
 import AnalyticsPanel from './panels/AnalyticsPanel';
 import DashboardPanel from './panels/DashboardPanel';
+import MarketPanel from './panels/MarketPanel';
 import OrdersPanel from './panels/OrdersPanel';
 import ProductsPanel from './panels/ProductsPanel';
 import StaffPanel from './panels/StaffPanel';
 import StockPanel from './panels/StockPanel';
 import { cn } from '@/lib/format';
 
-type Section = 'Dashboard' | 'Orders' | 'Delivery' | 'Products' | 'Stock' | 'Sales' | 'Staff' | 'Activity';
+type Section = 'Dashboard' | 'Orders' | 'Delivery' | 'Products' | 'Stock' | 'Market list' | 'Sales' | 'Staff' | 'Activity';
 
 const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Dashboard', icon: House },
@@ -23,6 +24,7 @@ const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Delivery', icon: Truck },
   { label: 'Products', icon: Package },
   { label: 'Stock', icon: Boxes },
+  { label: 'Market list', icon: ListChecks },
   { label: 'Sales', icon: TrendingUp },
   { label: 'Staff', icon: Users },
   { label: 'Activity', icon: History },
@@ -75,6 +77,7 @@ export default function AdminView() {
           {section === 'Delivery' && <DeliveryPanel />}
           {section === 'Products' && <ProductsPanel />}
           {section === 'Stock' && <StockPanel />}
+          {section === 'Market list' && <MarketPanel />}
           {section === 'Sales' && <AnalyticsPanel />}
           {section === 'Staff' && <StaffPanel />}
           {section === 'Activity' && <ActivityPanel />}
