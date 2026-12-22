@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ListChecks, MapPin, Menu, Search, ShoppingCart, X } from 'lucide-react';
+import { Bell, ListChecks, Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { useMarketList } from '@/components/market/useMarketList';
 import Logo from '@/components/Logo';
 import VoiceOrder from '@/components/voice/VoiceOrder';
@@ -44,10 +44,7 @@ export default function TopBar() {
   return (
     <header className="bg-gradient-to-b from-brand-700 to-brand-800 pb-14 pt-4 text-white md:pb-16">
       <div className="mx-auto max-w-[1200px] px-4 md:px-8">
-      <div className="flex items-center justify-between text-[13.5px] font-semibold">
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin size={16} /> Delivering in Uyo, Akwa Ibom
-        </span>
+      <div className="flex items-center justify-end text-[13.5px] font-semibold max-md:hidden">
         <nav aria-label="Main" className="hidden items-center gap-5 md:flex">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="hover:underline">{l.label}</Link>
@@ -55,7 +52,7 @@ export default function TopBar() {
         </nav>
       </div>
 
-      <div className="mt-3.5 flex items-center gap-2.5 md:mt-4 md:gap-4">
+      <div className="flex items-center gap-2.5 md:mt-4 md:gap-4">
         <div className="mr-4 hidden flex-none md:block"><Logo light /></div>
         <div ref={menu} className="relative flex-none md:hidden">
           <button
