@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-## Coming-soon mode
+## Opening the store
 
-Until launch, `/` shows the coming-soon page and every store page redirects to it.
-To open the store, set the environment variable `LAUNCHED=true` and redeploy.
+The store is open to everyone. First-time visitors see the loading screen and the login page; signed-in customers and guests go to the home page.
+Agents apply at `/become-an-agent`.

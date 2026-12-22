@@ -6,7 +6,7 @@ import { loadProducts } from '@/lib/catalog';
 import { loadMarketCatalog } from '@/lib/market-load';
 
 /* For store and admin pages only. Keep it out of the root layout: that would put
-   the product list into the public coming-soon page. */
+   the product list into every public page. */
 export default async function StoreProviders({ children }: { children: React.ReactNode }) {
   const [products, market] = await Promise.all([loadProducts(), loadMarketCatalog()]);
   return (
