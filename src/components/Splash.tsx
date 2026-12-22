@@ -46,8 +46,8 @@ export default function Splash() {
         </div>
       </div>
       <p className="pb-9 text-center text-[12px] text-muted">
-        Fresh chicken and market runs
-        <b className="mt-0.5 block text-[15px] font-extrabold text-brand-700">Ñkaudua</b>
+        Powered by
+        <b className="mt-0.5 block text-[17px] font-extrabold tracking-wide text-brand-700">YUDARA</b>
       </p>
     </div>
   );
