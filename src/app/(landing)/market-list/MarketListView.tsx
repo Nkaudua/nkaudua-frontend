@@ -1,22 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Minus, Plus, Send, Trash2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Check, Copy, Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import { priceFor, unitPrice } from '@/components/market/prices';
 import { useMarketList } from '@/components/market/useMarketList';
 import MarketSearch from './MarketSearch';
 import { naira } from '@/lib/format';
 
 export default function MarketListView() {
   const list = useMarketList();
+  const cart = useCart();
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
 
-  const total = list.items.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
-  const unpriced = list.items.filter((i) => !i.price).length;
+  const total = list.items.reduce((sum, i) => sum + (unitPrice(i) ?? 0) * i.qty, 0);
+  const unpriced = list.items.filter((i) => !unitPrice(i)).length;
 
   const text = () =>
     [
       'My Ñkaudua market list:',
-      ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.unit ? ` ${i.unit.toLowerCase()}` : ''}${i.price ? ` - ${naira(i.price * i.qty)}` : ''}${i.note ? ` (${i.note})` : ''}`),
+      ...list.items.map((i, n) => `${n + 1}. ${i.name} x${i.qty}${i.unit ? ` ${i.unit.toLowerCase()}` : ''}${unitPrice(i) ? ` - ${naira(unitPrice(i)! * i.qty)}` : ''}${i.note ? ` (${i.note})` : ''}`),
       ...(total ? ['', `Total: ${naira(total)}${unpriced ? ` (${unpriced} not priced yet)` : ''}`] : []),
     ].join('\n');
 
@@ -48,7 +53,7 @@ export default function MarketListView() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
                     <b className="flex-1 text-[15px] leading-snug">{i.name}</b>
-                    <span className="text-[15px] font-extrabold tabular-nums">{i.price ? naira(i.price * i.qty) : '—'}</span>
+                    <span className="text-[15px] font-extrabold tabular-nums">{unitPrice(i) ? naira(unitPrice(i)! * i.qty) : '—'}</span>
                     <button type="button" aria-label={`Remove ${i.name}`} onClick={() => list.remove(i.name)} className="grid size-6 flex-none place-items-center text-muted hover:text-danger"><X size={16} /></button>
                   </div>
 
@@ -58,6 +63,9 @@ export default function MarketListView() {
                       <span className="min-w-5 text-center text-sm font-bold" aria-live="polite">{i.qty}{i.unit ? <span className="ml-1 text-[12px] font-semibold text-muted">{i.unit.toLowerCase()}</span> : null}</span>
                       <button type="button" aria-label={`More ${i.name}`} onClick={() => list.setQty(i.name, i.qty + 1)} className="grid size-8 place-items-center"><Plus size={14} /></button>
                     </span>
+                    {priceFor(i.name, i.unit) !== undefined ? (
+                      <span className="inline-flex h-9 items-center rounded-lg bg-cream px-2.5 text-sm font-semibold text-ink-2">{naira(priceFor(i.name, i.unit)!)}{i.unit ? ` per ${i.unit.toLowerCase()}` : ''}</span>
+                    ) : (
                     <label className="flex h-9 items-center gap-1 rounded-lg border border-line bg-white px-2.5 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
                       <span className="text-sm font-bold text-muted">₦</span>
                       <input
@@ -69,6 +77,7 @@ export default function MarketListView() {
                         className="w-24 bg-transparent text-base font-semibold outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-[#9a9d98]"
                       />
                     </label>
+                    )}
                   </div>
 
                   <input
@@ -87,8 +96,8 @@ export default function MarketListView() {
 
       {list.count > 0 && (
         <>
-          {/* Stays above the bottom tabs while the list is being written */}
-          <div className="sticky bottom-[92px] z-10 mt-3 flex items-center justify-between gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-white shadow-lift md:bottom-4">
+          {/* Sits under the list in one place, so it never slides over the items */}
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-white shadow-lift">
             <div>
               <p className="text-sm font-semibold">Total</p>
               {unpriced > 0 && <p className="text-[12px] text-white/70">{unpriced} item{unpriced === 1 ? '' : 's'} without a price</p>}
@@ -97,9 +106,19 @@ export default function MarketListView() {
           </div>
 
           <div className="mt-3 grid gap-2.5">
-            <a href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer" className="btn-green">
-              <Send size={16} /> Send on WhatsApp
-            </a>
+            <button
+              type="button"
+              className="btn-green"
+              onClick={() => {
+                const n = list.items.length;
+                cart.addMarket(list.items.map((i) => ({ name: i.name, unit: i.unit, qty: i.qty, price: i.price, note: i.note || undefined })));
+                list.clear();
+                cart.notify(`${n} item${n === 1 ? '' : 's'} added to your cart`);
+                router.push('/cart');
+              }}
+            >
+              <ShoppingCart size={16} /> Add to cart
+            </button>
             <button
               type="button"
               className="btn-outline"

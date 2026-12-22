@@ -5,14 +5,17 @@ import Link from 'next/link';
 import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react';
 import QtyStepper from '@/components/QtyStepper';
 import { useCart } from '@/context/CartContext';
+import { MARKET_SERVICE_FEE, priceFor, unitPrice } from '@/components/market/prices';
 import { naira } from '@/lib/format';
 
 export default function CartPage() {
-  const { ready, lines, count, subtotal, setQty, remove, clear } = useCart();
+  const { ready, lines, count, subtotal, market, marketTotal, setMarketQty, removeMarket, setQty, remove, clear } = useCart();
+
+  const fee = market.length ? MARKET_SERVICE_FEE : 0;
 
   if (!ready) return <div className="min-h-[50vh]" />;
 
-  if (!lines.length) {
+  if (!lines.length && !market.length) {
     return (
       <div className="container-ff py-16">
         <div className="panel mx-auto max-w-[520px] py-14 text-center">
@@ -62,18 +65,74 @@ export default function CartPage() {
             </div>
           </div>
         ))}
+
+        {market.length > 0 && (
+          <div className={lines.length ? 'mt-2 border-t-2 border-line pt-4' : 'pt-4'}>
+            <h2 className="text-[16px] font-extrabold">From your market list</h2>
+            <p className="mt-0.5 text-[13px] text-muted">These come from your market list at our set prices.</p>
+            {market.map((m, i) => {
+              const each = unitPrice(m);
+              return (
+                <div key={`${m.name}-${m.unit ?? ''}`} className="flex items-center gap-4 border-b border-line py-4 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-bold">{m.name}</p>
+                    <p className="mb-2 mt-0.5 text-[13.5px] font-semibold text-brand-700">
+                      {each ? `${naira(each)}${m.unit ? ` per ${m.unit.toLowerCase()}` : ''}` : 'No set price yet'}
+                      {priceFor(m.name, m.unit) === undefined && each ? ' (your estimate)' : ''}
+                    </p>
+                    {m.note && <p className="mb-2 text-[13px] text-muted">{m.note}</p>}
+                    <QtyStepper size="sm" value={m.qty} onChange={(n) => setMarketQty(i, n)} label={`Quantity of ${m.name}`} />
+                  </div>
+                  <div className="flex flex-col items-end gap-3.5">
+                    <button type="button" aria-label={`Remove ${m.name}`} onClick={() => removeMarket(i)} className="p-0.5 text-[#b3aca2] hover:text-danger">
+                      <Trash2 size={17} />
+                    </button>
+                    <span className="text-base font-extrabold">{each ? naira(each * m.qty) : '—'}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <aside className="panel sticky top-[150px]" aria-label="Order summary">
         <h2 className="mb-2 text-[17px] font-extrabold">Order Summary</h2>
-        <div className="flex justify-between py-2 text-[14.5px]">
-          <span>Subtotal</span>
-          <b>{naira(subtotal)}</b>
+        {lines.length > 0 && (
+          <div className="flex justify-between py-2 text-[14.5px]">
+            <span>Store products</span>
+            <b>{naira(subtotal)}</b>
+          </div>
+        )}
+        {market.length > 0 && (
+          <div className="flex justify-between py-2 text-[14.5px]">
+            <span>Market list</span>
+            <b>{naira(marketTotal)}</b>
+          </div>
+        )}
+        {fee > 0 && (
+          <div className="flex justify-between py-2 text-[14.5px]">
+            <span>Service fee</span>
+            <b>{naira(fee)}</b>
+          </div>
+        )}
+        <div className="flex justify-between border-t border-line pt-3 text-[19px] font-extrabold">
+          <span>Total</span>
+          <span>{naira(subtotal + marketTotal + fee)}</span>
         </div>
-        <p className="border-t border-line pt-3 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
-        <Link href="/checkout" className="btn-orange mt-[18px] h-12 w-full">
-          Proceed to Checkout <ArrowRight size={16} />
-        </Link>
+        <p className="mt-2 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
+        {lines.length ? (
+          <Link href="/checkout" className="btn-orange mt-[18px] h-12 w-full">
+            Proceed to Checkout <ArrowRight size={16} />
+          </Link>
+        ) : (
+          <>
+            <p role="status" className="mt-3 rounded-lg bg-cream px-3 py-2 text-[13px] font-semibold text-ink-2">Add at least one store product to check out. Ordering market list items on their own is coming soon.</p>
+            <Link href="/shop" className="btn-orange mt-3 h-12 w-full">
+              Shop products <ArrowRight size={16} />
+            </Link>
+          </>
+        )}
         <Link href="/shop" className="link-green mt-3.5 flex justify-center text-sm">
           Continue Shopping
         </Link>

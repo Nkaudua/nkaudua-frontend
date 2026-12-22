@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Minus, Plus, Search } from 'lucide-react';
+import { ChevronDown, Minus, Plus, Search, X } from 'lucide-react';
 import { MARKET_GROUPS, unitsFor } from '@/components/market/items';
+import { priceFor } from '@/components/market/prices';
 import { useRecentSearches, type ListItem } from '@/components/market/useMarketList';
-import { cn } from '@/lib/format';
+import { cn, naira } from '@/lib/format';
 
 interface Props {
   items: ListItem[];
@@ -150,6 +151,11 @@ export default function MarketSearch({ items, upsert }: Props) {
           key={picked}
           name={picked}
           existing={items.find((i) => i.name.toLowerCase() === picked.toLowerCase())}
+          onClose={() => {
+            setPicked(null);
+            setQuery('');
+            setActive(-1);
+          }}
           onDone={(patch) => {
             upsert(picked, patch);
             recent.remember(picked);
@@ -164,14 +170,27 @@ export default function MarketSearch({ items, upsert }: Props) {
 }
 
 /* The purple card: how it is measured, how many, and the price. */
-function AddCard({ name, existing, onDone }: { name: string; existing?: ListItem; onDone: (patch: { qty: number; price?: number; unit: string }) => void }) {
+function AddCard({ name, existing, onDone, onClose }: { name: string; existing?: ListItem; onClose: () => void; onDone: (patch: { qty: number; price?: number; unit: string }) => void }) {
   const units = unitsFor(name);
   const [unit, setUnit] = useState(existing?.unit && units.includes(existing.unit) ? existing.unit : units[0]);
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const [price, setPrice] = useState(existing?.price ?? 0);
   const [menu, setMenu] = useState(false);
+  const fixed = priceFor(name, unit); // set by the shop, so the shopper cannot change it
   const wrap = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  // Pop-up behaviour: Escape closes it, and the page behind stays still.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = before;
+    };
+  }, [onClose]);
 
   useEffect(() => {
     if (!menu) return;
@@ -183,9 +202,13 @@ function AddCard({ name, existing, onDone }: { name: string; existing?: ListItem
   }, [menu]);
 
   return (
-    <div className="mt-3 rounded-[26px] bg-[#b980d3] p-2.5 shadow-card">
+    <div className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto bg-black/35 p-4 pt-[12dvh] backdrop-blur-md" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div role="dialog" aria-modal="true" aria-label={`Add ${name}`} className="w-full max-w-sm rounded-[26px] bg-[#b980d3] p-2.5 shadow-lift">
       <div className="rounded-[22px] bg-[#6c078d] px-5 pb-5 pt-5 text-white">
-        <h3 className="text-xl font-extrabold">{name}</h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-xl font-extrabold">{name}</h3>
+          <button type="button" aria-label="Close" onClick={onClose} className="grid size-7 flex-none place-items-center rounded-full text-white/80 active:bg-white/15"><X size={17} /></button>
+        </div>
 
         <div ref={wrap} className="relative mt-4 flex items-center justify-between gap-3">
           <span className="text-[15px] font-medium">Measurement</span>
@@ -229,28 +252,38 @@ function AddCard({ name, existing, onDone }: { name: string; existing?: ListItem
           </span>
         </div>
 
-        <label className="mt-3 flex items-center justify-between gap-3">
-          <span className="text-lg font-extrabold">Price</span>
-          <span className="flex items-center gap-1 text-lg font-extrabold">
-            ₦
-            <input
-              inputMode="numeric"
-              aria-label={`Price for one ${unit.toLowerCase()} of ${name}`}
-              placeholder="0"
-              value={price ? price.toLocaleString('en-NG') : ''}
-              onChange={(e) => setPrice(Math.min(10_000_000, Number(e.target.value.replace(/\D/g, ''))))}
-              className="w-24 rounded-md bg-white/15 px-2 py-0.5 text-right placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
-            />
-          </span>
-        </label>
-        <p className="mt-1 text-right text-[11px] text-white/70">Price for one {unit.toLowerCase()}</p>
+        {fixed !== undefined ? (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-lg font-extrabold">Price</span>
+            <span className="text-lg font-extrabold tabular-nums" aria-live="polite">{naira(fixed * qty)}</span>
+          </div>
+        ) : (
+          <label className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-lg font-extrabold">Price</span>
+            <span className="flex items-center gap-1 text-lg font-extrabold">
+              ₦
+              <input
+                inputMode="numeric"
+                aria-label={`Price for one ${unit.toLowerCase()} of ${name}`}
+                placeholder="0"
+                value={price ? price.toLocaleString('en-NG') : ''}
+                onChange={(e) => setPrice(Math.min(10_000_000, Number(e.target.value.replace(/\D/g, ''))))}
+                className="w-24 rounded-md bg-white/15 px-2 py-0.5 text-right placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
+              />
+            </span>
+          </label>
+        )}
+        <p className="mt-1 text-right text-[11px] text-white/70">
+          {fixed !== undefined ? `${naira(fixed)} for one ${unit.toLowerCase()}` : `No set price yet. Write what you expect to pay for one ${unit.toLowerCase()}.`}
+        </p>
       </div>
 
       <div className="flex justify-end px-1 pb-0.5 pt-2.5">
-        <button type="button" onClick={() => onDone({ qty, price: price || undefined, unit })} className="rounded-full bg-[#fcb800] px-8 py-2 text-base font-extrabold text-ink shadow-card active:scale-95">
+        <button type="button" onClick={() => onDone({ qty, price: fixed !== undefined ? undefined : price || undefined, unit })} className="rounded-full bg-[#fcb800] px-8 py-2 text-base font-extrabold text-ink shadow-card active:scale-95">
           {existing ? 'Update' : 'Add'}
         </button>
       </div>
+    </div>
     </div>
   );
 }
