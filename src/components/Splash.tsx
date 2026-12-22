@@ -1,23 +1,16 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /* The opening screen before the login page: the logo, five dots running along, and a line at the bottom.
-   It shows once per visit (until the tab is closed) and then fades away. */
-const KEY = 'nk_splash_seen';
+   It shows each time the login page is opened fresh, then fades away. */
 const SHOW_MS = 6000;
 const FADE_MS = 600;
 
 export default function Splash() {
   const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
   const [dot, setDot] = useState(0);
-
-  useLayoutEffect(() => {
-    try {
-      if (sessionStorage.getItem(KEY)) setPhase('gone');
-    } catch {}
-  }, []);
 
   useEffect(() => {
     if (phase !== 'show') return;
@@ -31,9 +24,6 @@ export default function Splash() {
 
   useEffect(() => {
     if (phase !== 'fade') return;
-    try {
-      sessionStorage.setItem(KEY, '1');
-    } catch {}
     const done = setTimeout(() => setPhase('gone'), FADE_MS);
     return () => clearTimeout(done);
   }, [phase]);
