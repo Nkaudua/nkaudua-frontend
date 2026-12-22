@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'My Account', robots: { index: false 
 
 export default async function AccountPage() {
   const user = await getUser();
-  if (!user) redirect('/login?next=/account');
+  if (!user) redirect('/login');
   const orders = await fetchMyOrders();
   return (
     <div className="container-ff py-12">

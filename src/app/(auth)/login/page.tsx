@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Log In', robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  if (await getUser()) redirect('/account');
+  if (await getUser()) redirect('/');
   return (
     <main className="flex min-h-screen flex-col bg-[#f0eef3]">
       <div className="mx-auto flex w-full max-w-[980px] flex-1 items-center justify-between gap-10 px-5 py-10 max-md:flex-col max-md:justify-center max-md:gap-6">
@@ -19,8 +19,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-4 text-[26px] font-semibold leading-tight text-ink max-md:hidden">Fresh chicken and market runs, delivered to your door.</p>
         </div>
         <div className="w-full max-w-[400px] flex-none max-md:max-w-[360px]">
-          <EmailCodeForm action={customerLogin} title="Log in to Ñkaudua" next={next} register />
-          <p className="mt-5 text-center text-sm text-ink-2">Just want to look around? <Link href="/shop" className="font-bold text-brand-700">Browse the shop</Link></p>
+          <EmailCodeForm
+            action={customerLogin}
+            title="Log in to Ñkaudua"
+            next={next}
+            register
+            below={<>Just want to look around? <Link href="/shop" className="font-bold text-brand-700">Browse the shop</Link></>}
+          />
         </div>
       </div>
       <footer className="pb-6 text-center text-[13px] text-muted">

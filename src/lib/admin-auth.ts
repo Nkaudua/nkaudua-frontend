@@ -7,7 +7,7 @@ import { api } from './api';
 const TOKEN = 'nk_token';
 const EMAIL = 'nk_email';
 
-export type LoginState = { sentTo?: string; error?: string };
+export type LoginState = { sentTo?: string; error?: string; notice?: string };
 
 export const getToken = async () => (await cookies()).get(TOKEN)?.value;
 
@@ -35,7 +35,7 @@ export async function signIn(email: string, code: string, adminOnly = false): Pr
   if (!res.ok) return res.error;
   if (adminOnly && res.data.user.role !== 'admin') return 'This email does not have admin access.';
   const jar = await cookies();
-  const options = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: 60 * 60 * 12 };
+  const options = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: 60 * 60 * (res.data.user.role === 'admin' ? 12 : 24 * 30) };
   jar.set(TOKEN, res.data.token, options);
   jar.set(EMAIL, res.data.user.email ?? email, options);
   return null;

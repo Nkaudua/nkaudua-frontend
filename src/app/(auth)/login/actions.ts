@@ -10,11 +10,15 @@ export async function customerLogin(previous: LoginState, form: FormData): Promi
     const error = await sendCode(email);
     return error ? { error } : { sentTo: email };
   }
+  if (form.get('intent') === 'resend') {
+    const error = await sendCode(email);
+    return error ? { sentTo: email, error } : { sentTo: email, notice: 'We sent you a new code.' };
+  }
   const error = await signIn(email, code);
   if (error) return { sentTo: email, error };
   // Only go to a page on this site.
   const next = String(form.get('next') ?? '');
-  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/account');
+  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/');
 }
 
 export async function customerLogout() {

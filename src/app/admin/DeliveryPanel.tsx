@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DELIVERY_LABEL } from '@/lib/orders';
 import { cn } from '@/lib/format';
-import { listDeliveries, setDeliveryStatus, type Delivery } from './actions';
+import { adminRequest } from './actions';
+import { list, str, type Obj } from './panels/useAdmin';
+
+interface Delivery { orderId: string; status: string; address: string; area: string; phone: string }
 
 const TABS = [
   { status: 'awaiting_dispatch', label: 'To dispatch' },
@@ -19,14 +22,15 @@ export default function DeliveryPanel() {
   const [problem, setProblem] = useState('');
 
   const load = useCallback(async (status: string) => {
-    const res = await listDeliveries(status).catch(() => ({ error: 'No connection. Try again.' }));
-    if ('error' in res) {
+    const res = await adminRequest('GET', `/deliveries?status=${status}`).catch(() => ({ ok: false as const, error: 'No connection. Try again.' }));
+    if (!res.ok) {
       setProblem(res.error);
       setRows([]);
-    } else {
-      setProblem('');
-      setRows(res.deliveries);
+      return;
     }
+    setProblem('');
+    const d = res.data as Obj;
+    setRows(list(d.deliveries).map((x) => ({ orderId: str(x, 'orderId', 'order_id', 'id'), status: str(x, 'status'), address: str(x, 'address'), area: str(x, 'area'), phone: str(x, 'phone') })));
   }, []);
 
   useEffect(() => {
@@ -35,8 +39,8 @@ export default function DeliveryPanel() {
   }, [tab, load]);
 
   const move = async (orderId: string, status: string) => {
-    const res = await setDeliveryStatus(orderId, status);
-    if (res.error) setProblem(res.error);
+    const res = await adminRequest('POST', `/deliveries/${encodeURIComponent(orderId)}/status`, { status }).catch(() => ({ ok: false as const, error: 'No connection. Try again.' }));
+    if (!res.ok) setProblem(res.error);
     else load(tab);
   };
 

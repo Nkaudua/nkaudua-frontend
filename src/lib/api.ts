@@ -1,15 +1,15 @@
 /* The NkauDua backend. Called from our server only, so the browser needs no CORS access. */
 const BASE = process.env.API_URL || 'https://api.nkaudua.com';
 
-type Options = { method?: string; body?: unknown; token?: string; revalidate?: number; headers?: Record<string, string> };
+type Options = { method?: string; body?: unknown; token?: string; revalidate?: number; headers?: Record<string, string>; raw?: ArrayBuffer };
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; retryAfter?: number; details: Record<string, unknown> };
 
-export async function api<T>(path: string, { method = 'GET', body, token, revalidate, headers }: Options = {}): Promise<ApiResult<T>> {
+export async function api<T>(path: string, { method = 'GET', body, token, revalidate, headers, raw }: Options = {}): Promise<ApiResult<T>> {
   try {
     const res = await fetch(BASE + path, {
       method,
       headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
-      body: body ? JSON.stringify(body) : undefined,
+      body: raw ?? (body ? JSON.stringify(body) : undefined),
       signal: AbortSignal.timeout(10_000),
       ...(revalidate ? { next: { revalidate } } : { cache: 'no-store' as const }),
     });

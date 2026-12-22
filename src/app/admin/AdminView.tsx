@@ -2,88 +2,34 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
-import {
-  ArrowRight, Boxes, ClipboardList, Clock, House, Info, LogOut, Package,
-  Pencil, Plus, Receipt, Settings, TrendingUp, Truck, Users, Wallet, type LucideIcon,
-} from 'lucide-react';
-import { useProducts } from '@/context/ProductsContext';
-import { CATEGORIES, type Product } from '@/lib/products';
+import { useState } from 'react';
+import { Boxes, ClipboardList, History, House, LogOut, Package, TrendingUp, Truck, Users, type LucideIcon } from 'lucide-react';
 import { logout } from './actions';
 import DeliveryPanel from './DeliveryPanel';
-import ProductForm from './ProductForm';
-import { cn, naira } from '@/lib/format';
+import ActivityPanel from './panels/ActivityPanel';
+import AnalyticsPanel from './panels/AnalyticsPanel';
+import DashboardPanel from './panels/DashboardPanel';
+import OrdersPanel from './panels/OrdersPanel';
+import ProductsPanel from './panels/ProductsPanel';
+import StaffPanel from './panels/StaffPanel';
+import StockPanel from './panels/StockPanel';
+import { cn } from '@/lib/format';
 
-type Section = 'Dashboard' | 'Products' | 'Customers' | 'Delivery' | 'Inventory' | 'Analytics' | 'Settings';
+type Section = 'Dashboard' | 'Orders' | 'Delivery' | 'Products' | 'Stock' | 'Sales' | 'Staff' | 'Activity';
 
 const NAV: { label: Section; icon: LucideIcon }[] = [
   { label: 'Dashboard', icon: House },
-  { label: 'Products', icon: Package },
-  { label: 'Customers', icon: Users },
+  { label: 'Orders', icon: ClipboardList },
   { label: 'Delivery', icon: Truck },
-  { label: 'Inventory', icon: Boxes },
-  { label: 'Analytics', icon: TrendingUp },
-  { label: 'Settings', icon: Settings },
+  { label: 'Products', icon: Package },
+  { label: 'Stock', icon: Boxes },
+  { label: 'Sales', icon: TrendingUp },
+  { label: 'Staff', icon: Users },
+  { label: 'Activity', icon: History },
 ];
-
-function ProductsTable() {
-  const products = useProducts();
-  // null: closed. {}: adding. {product}: editing.
-  const [form, setForm] = useState<{ product?: Product } | null>(null);
-  const close = useCallback(() => setForm(null), []);
-
-  return (
-    <>
-    <div className="mb-3 flex justify-end">
-      <button type="button" className="btn-green" onClick={() => setForm({})}><Plus size={16} /> Add product</button>
-    </div>
-    {form && <ProductForm product={form.product} onClose={close} />}
-    <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-cream text-xs uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-4 py-3">Product</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Price</th>
-            <th className="px-4 py-3">Stock</th><th className="px-4 py-3">Rating</th><th className="px-4 py-3">Edit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((p) => (
-            <tr key={p.id} className="border-t border-line">
-              <td className="px-4 py-2.5">
-                <span className="flex items-center gap-3">
-                  <span className="relative size-10 overflow-hidden rounded-lg"><Image src={p.image} alt="" fill sizes="40px" className="object-cover" /></span>
-                  <b className="font-semibold">{p.name}</b>
-                </span>
-              </td>
-              <td className="px-4 py-2.5 text-muted">{CATEGORIES.find((c) => c.id === p.category)?.name}</td>
-              <td className="px-4 py-2.5 font-bold text-brand-800">{naira(p.price)} / {p.unit}</td>
-              <td className="px-4 py-2.5">
-                {p.inStock ? <span className="font-semibold">{p.stock}</span> : <span className="font-semibold text-danger">Out of stock</span>}
-              </td>
-              <td className="px-4 py-2.5">{p.reviews ? `★ ${p.rating}` : 'New'}</td>
-              <td className="px-4 py-2.5">
-                <button type="button" aria-label={`Edit ${p.name}`} onClick={() => setForm({ product: p })} className="grid size-9 place-items-center rounded-lg text-brand-700 hover:bg-brand-50"><Pencil size={16} /></button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    </>
-  );
-}
 
 export default function AdminView() {
   const [section, setSection] = useState<Section>('Dashboard');
-  const products = useProducts();
-  const inStock = products.reduce((s, p) => s + p.stock, 0);
-
-  const stats = [
-    { icon: Package, value: String(products.length), label: 'Products', cls: 'bg-brand-50', ic: 'bg-brand-600 text-white' },
-    { icon: Boxes, value: String(inStock), label: 'Units In Stock', cls: 'bg-[#eef1f6]', ic: 'text-[#1e3a6b]' },
-    { icon: Clock, value: String(products.filter((p) => p.inStock && p.stock < 10).length), label: 'Running Low (under 10)', cls: 'bg-accent-100', ic: 'bg-accent-500 text-white' },
-    { icon: Info, value: String(products.filter((p) => !p.inStock).length), label: 'Out of Stock', cls: 'bg-cream-2', ic: 'text-brand-800' },
-  ];
 
   return (
     <div className="flex min-h-screen bg-cream max-[900px]:flex-col">
@@ -124,32 +70,14 @@ export default function AdminView() {
         </header>
 
         <div className="p-7 max-sm:p-4">
-          {section === 'Dashboard' && (
-            <>
-              <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2">
-                {stats.map(({ icon: Icon, value, label, cls, ic }) => (
-                  <div key={label} className={cn('rounded-2xl border border-black/[0.04] p-4', cls)}>
-                    <span className={cn('mb-3 grid size-8 place-items-center rounded-lg', ic)}>
-                      <Icon size={18} />
-                    </span>
-                    <p className="text-[22px] font-extrabold tracking-tight">{value}</p>
-                    <p className="text-[13px] text-ink-2">{label}</p>
-                  </div>
-                ))}
-              </div>
-
-              <p className="mt-7 rounded-2xl bg-white p-5 text-sm text-muted shadow-card">New orders appear under <b className="text-ink">Delivery</b>, where you can send them out and mark them delivered.</p>
-            </>
-          )}
-
+          {section === 'Dashboard' && <DashboardPanel go={setSection} />}
+          {section === 'Orders' && <OrdersPanel />}
           {section === 'Delivery' && <DeliveryPanel />}
-          {(section === 'Products' || section === 'Inventory') && <ProductsTable />}
-          {!['Dashboard', 'Delivery', 'Products', 'Inventory'].includes(section) && (
-            <div className="rounded-2xl bg-white p-10 text-center shadow-card">
-              <h2 className="text-lg font-extrabold">{section}</h2>
-              <p className="mt-1 text-muted">This section will be built once the backend is connected.</p>
-            </div>
-          )}
+          {section === 'Products' && <ProductsPanel />}
+          {section === 'Stock' && <StockPanel />}
+          {section === 'Sales' && <AnalyticsPanel />}
+          {section === 'Staff' && <StaffPanel />}
+          {section === 'Activity' && <ActivityPanel />}
         </div>
       </div>
     </div>

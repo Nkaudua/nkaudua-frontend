@@ -2,8 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import type { Product } from '@/lib/products';
-import { saveProduct } from './actions';
+import { adminRequest, saveProduct } from './actions';
 
 /* Phone photos are large; shrink them in the browser before uploading. */
 async function shrink(file: File) {
@@ -20,15 +19,22 @@ async function shrink(file: File) {
   return new File([blob!], 'photo.jpg', { type: 'image/jpeg' });
 }
 
-export default function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
+export interface AdminProduct { id: string; name: string; description: string; price: number; image: string; active: boolean; stock: number }
+
+export default function ProductForm({ product, onClose, onSaved }: { product?: AdminProduct; onClose: () => void; onSaved: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(saveProduct, {});
   const [photoError, setPhotoError] = useState('');
 
   useEffect(() => dialog.current?.showModal(), []);
   useEffect(() => {
-    if (state.ok) onClose();
-  }, [state, onClose]);
+    if (state.ok) {
+      onSaved();
+      onClose();
+    }
+  }, [state, onClose, onSaved]);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState('');
 
   const label = 'mb-1 block text-[13px] font-semibold';
 
@@ -76,12 +82,37 @@ export default function ProductForm({ product, onClose }: { product?: Product; o
           <label htmlFor="p-photo" className={label}>{product ? 'New photo (leave empty to keep the current one)' : 'Photo (optional)'}</label>
           <input id="p-photo" name="photo" type="file" accept="image/*" className="w-full text-sm" />
         </div>
+        {product && (
+          <label className="flex items-center gap-2.5 text-sm">
+            <input type="checkbox" name="active" className="checkbox" defaultChecked={product.active} /> Show in the shop
+          </label>
+        )}
         <div>
           <label htmlFor="p-description" className={label}>Full description</label>
           <textarea id="p-description" name="description" rows={3} maxLength={1000} defaultValue={product?.description} className="field-input" />
         </div>
-        {(photoError || state.error) && <p role="alert" className="text-sm font-semibold text-danger">{photoError || state.error}</p>}
-        <button className="btn-green w-full" disabled={pending}>{pending ? 'Saving...' : 'Save product'}</button>
+        {(photoError || state.error || removeError) && <p role="alert" className="text-sm font-semibold text-danger">{photoError || state.error || removeError}</p>}
+        <button className="btn-green w-full" disabled={pending || removing}>{pending ? 'Saving...' : 'Save product'}</button>
+        {product && (
+          <button
+            type="button"
+            disabled={pending || removing}
+            className="w-full text-sm font-bold text-danger disabled:opacity-50"
+            onClick={async () => {
+              if (!window.confirm(`Delete ${product.name}? This cannot be undone. To keep it but stop selling it, untick "Show in the shop" instead.`)) return;
+              setRemoving(true);
+              setRemoveError('');
+              const res = await adminRequest('DELETE', `/products/${encodeURIComponent(product.id)}`).catch(() => ({ ok: false as const, error: 'No connection. Try again.' }));
+              setRemoving(false);
+              if (res.ok) {
+                onSaved();
+                onClose();
+              } else setRemoveError(res.error);
+            }}
+          >
+            {removing ? 'Deleting...' : 'Delete product'}
+          </button>
+        )}
       </form>
     </dialog>
   );
