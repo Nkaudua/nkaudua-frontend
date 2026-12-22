@@ -38,19 +38,20 @@ export default function SuperShell() {
   return (
     <div className="min-h-screen bg-[#ece8f0] p-3 max-sm:p-2">
       <div className="flex min-h-[calc(100vh-1.5rem)] gap-3 rounded-[34px] bg-white p-3 shadow-[0_20px_60px_-20px_rgba(60,4,81,0.35)] max-sm:min-h-[calc(100vh-1rem)] max-sm:gap-2 max-sm:rounded-[28px] max-sm:p-2">
-        <aside className="sticky top-3 flex h-[calc(100vh-3.75rem)] w-[64px] flex-none flex-col items-stretch rounded-[30px] bg-[linear-gradient(180deg,#2e0340,#1a0225)] py-3.5 shadow-lg max-sm:top-2 max-sm:h-[calc(100vh-2.5rem)] max-sm:w-[54px] max-sm:rounded-[26px] max-sm:py-3">
-          <Link href="/" aria-label="Ñkaudua home" title="Ñkaudua home" className="mx-auto grid size-11 flex-none place-items-center rounded-full bg-white text-brand-700 max-sm:size-10">
-            <Crown size={21} />
+        <aside className="sticky top-3 flex h-[calc(100vh-3.75rem)] w-[220px] flex-none flex-col items-stretch rounded-[30px] bg-[linear-gradient(180deg,#2e0340,#1a0225)] py-3.5 shadow-lg max-sm:top-2 max-sm:h-[calc(100vh-2.5rem)] max-sm:w-[122px] max-sm:rounded-[26px] max-sm:py-3">
+          <Link href="/" aria-label="Ñkaudua home" className="ml-3 flex flex-none items-center gap-2.5 max-sm:ml-2 max-sm:gap-1.5">
+            <span className="grid size-11 flex-none place-items-center rounded-full bg-white text-brand-700 max-sm:size-9"><Crown size={21} /></span>
+            <span className="leading-tight text-white"><b className="block text-[15px] max-sm:text-[12px]">Ñkaudua</b><small className="text-[11px] text-white/70 max-sm:text-[10px]">Super Admin</small></span>
           </Link>
           <nav aria-label="Super admin" className="mt-4 flex min-h-0 w-full flex-1 flex-col items-stretch py-5">
             {NAV.map(({ label, icon: Icon }) => (
               <RailButton key={label} active={section === label} title={label} aria-label={label} onClick={() => setSection(label)}>
-                <Icon size={20} />
+                <Icon size={20} className="flex-none" /> {label}
               </RailButton>
             ))}
           </nav>
           <button type="button" title="Logout" aria-label="Logout" onClick={() => superLogout()} className={railTab(false)}>
-            <LogOut size={20} />
+            <LogOut size={20} className="flex-none" /> Logout
           </button>
         </aside>
 
