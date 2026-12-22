@@ -44,13 +44,13 @@ export default function StaffPanel() {
         <input type="email" required aria-label="New admin email" placeholder="helper@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={`${input} min-w-[260px] flex-1`} />
         <button className="btn-green" disabled={busy}>Add admin</button>
       </form>
-      {notice && <p role="status" className="mb-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800">{notice}</p>}
-      {problem && <p role="alert" className="mb-3 rounded-xl bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
+      {notice && <p role="status" className="mb-3 rounded-[20px] bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800">{notice}</p>}
+      {problem && <p role="alert" className="mb-3 rounded-[20px] bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
       <Note error={error} expired={expired} />
       {loading && !data ? <p className="text-muted">Loading...</p> : !emails(data).length ? <Empty>No admins listed.</Empty> : (
         <ul className="space-y-2">
           {emails(data).map((e) => (
-            <li key={e} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
+            <li key={e} className="flex items-center justify-between gap-3 rounded-[26px] bg-white p-4 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <span className="break-all font-semibold">{e}</span>
               <button className="text-sm font-bold text-danger disabled:opacity-50" disabled={busy} onClick={() => window.confirm(`Remove ${e} as an admin? This takes effect within 12 hours.`) && run('DELETE', `/admin/staff/${encodeURIComponent(e)}`)}>Remove</button>
             </li>

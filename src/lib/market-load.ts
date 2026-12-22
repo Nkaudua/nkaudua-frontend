@@ -1,6 +1,8 @@
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { buildCatalog, type MarketRow } from '@/components/market/catalog';
+import { MARKET_GROUPS } from '@/components/market/items';
+import { api } from '@/lib/api';
 
 /* The market list lives in the market_items table in Supabase (see supabase/schema.sql). Server only. */
 export function marketDb() {
@@ -19,8 +21,27 @@ export const toRow = (r: { name: string; group_id: string; prices: unknown }): M
   return { name: String(r.name), group: String(r.group_id), prices };
 };
 
-/* Null means "no saved list": the built-in one is used. */
+/* Backend items: prices in kobo, group by its name. Returns null for anything that does not fit. */
+export const fromBackend = (x: unknown): MarketRow | null => {
+  const o = x as { name?: unknown; group?: unknown; prices?: unknown; active?: unknown } | null;
+  if (!o || typeof o.name !== 'string' || o.active === false) return null;
+  const group = MARKET_GROUPS.find((g) => g.id === o.group || g.label.toLowerCase() === String(o.group).toLowerCase());
+  if (!group) return null;
+  const prices: Record<string, number> = {};
+  if (o.prices && typeof o.prices === 'object') for (const [unit, v] of Object.entries(o.prices)) if (Number(v) > 0) prices[unit] = Math.round(Number(v) / 100);
+  return { name: o.name, group: group.id, prices };
+};
+
+/* Naira per measurement -> kobo for the backend. */
+export const toBackendPrices = (prices: Record<string, number>) => Object.fromEntries(Object.entries(prices).map(([u, v]) => [u, Math.round(v * 100)]));
+
+/* Null means "no saved list": the built-in one is used. The backend list comes first; Supabase is the old fallback. */
 export const loadMarketRows = cache(async (): Promise<MarketRow[] | null> => {
+  const res = await api<{ items?: unknown[] }>('/market-items', { revalidate: 60 });
+  if (res.ok) {
+    const rows = (res.data.items ?? []).map(fromBackend).filter((r): r is MarketRow => Boolean(r));
+    if (rows.length) return rows;
+  }
   const db = marketDb();
   if (!db) return null;
   try {

@@ -34,7 +34,7 @@ function ItemRow({ row, onSaved, onDeleted, onProblem }: { row: MarketRow; onSav
   const changed = units.some((u) => (values[u] ?? '') !== (start[u] ?? ''));
 
   return (
-    <li className="rounded-2xl bg-white p-4 shadow-card">
+    <li className="rounded-[26px] bg-white p-4 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
       <div className="mb-2.5 flex items-center justify-between gap-3">
         <b className="text-[15px]">{row.name}</b>
         <button
@@ -105,14 +105,14 @@ export default function MarketPanel() {
 
   return (
     <>
-      {problem && <p role="alert" className="mb-3 rounded-xl bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
-      {notice && <p role="status" className="mb-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800">{notice}</p>}
+      {problem && <p role="alert" className="mb-3 rounded-[20px] bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
+      {notice && <p role="status" className="mb-3 rounded-[20px] bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800">{notice}</p>}
       {loading ? (
         <p className="text-muted">Loading...</p>
       ) : (
         <>
           {!saved && !problem && (
-            <div className="mb-4 rounded-2xl bg-white p-5 shadow-card">
+            <div className="mb-4 rounded-[26px] bg-white p-5 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <p className="font-bold">Your shop is using the built-in market list.</p>
               <p className="mt-1 text-sm text-muted">To add items or change prices, copy the built-in list over first. Customers keep seeing the same list while you do.</p>
               <button
@@ -136,7 +136,7 @@ export default function MarketPanel() {
           {saved && (
             <>
               <form
-                className="mb-5 rounded-2xl bg-white p-5 shadow-card"
+                className="mb-5 rounded-[26px] bg-white p-5 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setBusy(true);
@@ -193,7 +193,7 @@ export default function MarketPanel() {
                   ) : (
                     <ul className="grid gap-2 sm:grid-cols-2">
                       {items.map((r) => (
-                        <li key={r.name} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 text-sm shadow-card">
+                        <li key={r.name} className="flex items-center justify-between gap-3 rounded-[20px] bg-white px-4 py-2.5 text-sm shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
                           <span>{r.name}</span>
                           <span className="text-[12.5px] font-semibold text-muted">{Object.keys(r.prices).length ? `${Object.keys(r.prices).length} prices` : 'No prices'}</span>
                         </li>

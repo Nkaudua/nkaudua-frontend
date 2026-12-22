@@ -13,6 +13,7 @@ export default function CartPage() {
   const { ready, lines, count, subtotal, market, marketTotal, setMarketQty, removeMarket, setQty, remove, clear } = useCart();
 
   const { priceFor, unitPrice } = useMarketCatalog();
+  const unpriced = market.filter((m) => !m.unit || priceFor(m.name, m.unit) === undefined);
   const fee = market.length ? MARKET_SERVICE_FEE : 0;
 
   if (!ready) return <div className="min-h-[50vh]" />;
@@ -123,17 +124,19 @@ export default function CartPage() {
           <span>{naira(subtotal + marketTotal + fee)}</span>
         </div>
         <p className="mt-2 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
-        {lines.length ? (
+        {unpriced.length > 0 && (
+          <p role="status" className="mt-3 rounded-lg bg-accent-100 px-3 py-2 text-[13px] font-semibold">
+            No set price for {unpriced.map((m) => m.name).join(', ')}. Remove {unpriced.length > 1 ? 'them' : 'it'} to check out.
+          </p>
+        )}
+        {unpriced.length ? (
+          <button type="button" disabled className="btn-orange mt-[18px] h-12 w-full">
+            Proceed to Checkout <ArrowRight size={16} />
+          </button>
+        ) : (
           <Link href="/checkout" className="btn-orange mt-[18px] h-12 w-full">
             Proceed to Checkout <ArrowRight size={16} />
           </Link>
-        ) : (
-          <>
-            <p role="status" className="mt-3 rounded-lg bg-cream px-3 py-2 text-[13px] font-semibold text-ink-2">Add at least one store product to check out. Ordering market list items on their own is coming soon.</p>
-            <Link href="/shop" className="btn-orange mt-3 h-12 w-full">
-              Shop products <ArrowRight size={16} />
-            </Link>
-          </>
         )}
         <Link href="/shop" className="link-green mt-3.5 flex justify-center text-sm">
           Continue Shopping

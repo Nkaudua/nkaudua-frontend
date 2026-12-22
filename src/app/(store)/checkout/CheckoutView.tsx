@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useRef, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import PaymentLogos from '@/components/PaymentLogos';
+import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { MARKET_SERVICE_FEE } from '@/components/market/prices';
 import { useCart } from '@/context/CartContext';
 import { cn, naira } from '@/lib/format';
@@ -46,6 +47,8 @@ function Stepper({ step }: { step: number }) {
 export default function CheckoutView({ signedInAs }: { signedInAs: string | null }) {
   const router = useRouter();
   const { ready, lines, subtotal, market, marketTotal, clear } = useCart();
+  const { priceFor } = useMarketCatalog();
+  const unpriced = market.filter((m) => !m.unit || priceFor(m.name, m.unit) === undefined);
   const [form, setForm] = useState({ name: '', email: '', phone: '', area: '', address: '', landmark: '', notes: '' });
   const [payment, setPayment] = useState<PaymentMethod | ''>('paystack');
   // One key per checkout attempt: a double click or retry of the same order must not charge twice.
@@ -59,12 +62,21 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
 
   if (!ready) return <div className="min-h-[50vh]" />;
 
-  if (!lines.length) {
+  if (!lines.length && !market.length) {
     return (
       <div className="container-ff py-16 text-center">
-        <h1 className="text-2xl font-extrabold">{market.length ? 'Add a store product to check out' : 'Nothing to check out yet'}</h1>
-        {market.length > 0 && <p className="mx-auto mt-2 max-w-md text-muted">Your market list items are saved in your cart. For now an order needs at least one product from the shop.</p>}
+        <h1 className="text-2xl font-extrabold">Nothing to check out yet</h1>
         <Link href="/shop" className="btn-orange mt-6">Browse Products</Link>
+      </div>
+    );
+  }
+
+  if (unpriced.length) {
+    return (
+      <div className="container-ff py-16 text-center">
+        <h1 className="text-2xl font-extrabold">Some market items have no set price</h1>
+        <p className="mx-auto mt-2 max-w-md text-muted">We can only order items with a set price and measurement. Remove or re-add these from your market list: {unpriced.map((m) => m.name).join(', ')}.</p>
+        <Link href="/cart" className="btn-orange mt-6">Back to cart</Link>
       </div>
     );
   }
@@ -77,15 +89,12 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
         if (!deliveryDone || !payment || sending) return;
         setSending(true);
         setProblem('');
-        // Market list items cannot be priced by the backend yet, so they travel as text in the delivery notes.
-        const marketNote = market.length
-          ? `Market list: ${market.map((m) => `${m.qty} ${m.unit ? `${m.unit.toLowerCase()} ` : ''}${m.name}${m.note ? ` (${m.note})` : ''}`).join(', ')}`.slice(0, 600)
-          : '';
         const input: Omit<CheckoutInput, 'key'> = {
           method: payment,
           email: signedInAs ? undefined : form.email,
-          delivery: { phone: form.phone, address: form.address, area: form.area, landmark: form.landmark, description: [form.name && `Name: ${form.name}`, form.notes, marketNote].filter(Boolean).join('. ') },
+          delivery: { phone: form.phone, address: form.address, area: form.area, landmark: form.landmark, description: [form.name && `Name: ${form.name}`, form.notes].filter(Boolean).join('. ') },
           items: lines.map(({ id, qty }) => ({ productId: id, quantity: qty })),
+          marketItems: market.map((m) => ({ name: m.name, unit: m.unit ?? '', quantity: m.qty })),
         };
         const fingerprint = JSON.stringify(input);
         if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
@@ -197,7 +206,6 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
         )}
         {market.length > 0 && <div className="flex justify-between border-b border-dashed border-line py-2.5 text-sm"><span className="font-semibold">Service fee</span><b>{naira(MARKET_SERVICE_FEE)}</b></div>}
         <div className="flex justify-between border-t border-line pt-3 text-[19px] font-extrabold"><span>Total</span><span>{naira(subtotal + marketTotal + (market.length ? MARKET_SERVICE_FEE : 0))}</span></div>
-        {market.length > 0 && <p className="mt-2 text-[13px] text-muted">Your market list is sent with the order for our team to confirm. Card payment currently covers the store products ({naira(subtotal)}).</p>}
         <p className="mt-2 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
       </aside>
     </form>

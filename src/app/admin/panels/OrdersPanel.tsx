@@ -107,7 +107,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
 
           {problem && <p role="alert" className="font-semibold text-danger">{problem}</p>}
           {mode === 'cancel' && (
-            <div className="rounded-xl bg-cream p-3">
+            <div className="rounded-[20px] bg-cream p-3.5">
               <label htmlFor="why" className="mb-1 block font-semibold">Why is it being cancelled? (the customer is emailed)</label>
               <textarea id="why" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} className={cn(input, 'w-full')} />
               <div className="mt-2 flex gap-2">
@@ -117,7 +117,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
             </div>
           )}
           {mode === 'refund' && (
-            <div className="rounded-xl bg-cream p-3">
+            <div className="rounded-[20px] bg-cream p-3.5">
               <p className="mb-2 font-semibold">Only press this after you have sent the money back. The customer is emailed.</p>
               <input aria-label="Refund reference (optional)" placeholder="Refund reference (optional)" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} className={cn(input, 'mb-2 w-full')} />
               <input aria-label="Note (optional)" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={cn(input, 'w-full')} />
@@ -204,7 +204,7 @@ export default function OrdersPanel() {
         <ul className="space-y-3">
           {rows.map((o) => (
             <li key={str(o, 'id')}>
-              <button type="button" onClick={() => setOpen(str(o, 'id'))} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-cream">
+              <button type="button" onClick={() => setOpen(str(o, 'id'))} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-[26px] bg-white p-4 text-left shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)] hover:bg-cream">
                 <span className="min-w-0">
                   <b className="block truncate text-sm">#{str(o, 'id')}</b>
                   <span className="block text-sm">{str(o, 'items_summary') || `${num(o, 'item_count')} items`}</span>

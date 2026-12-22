@@ -11,7 +11,7 @@ const PERIODS = [
 ] as const;
 const kobo = (n: number) => naira(n / 100);
 
-function Chart({ days }: { days: Obj[] }) {
+export function Chart({ days }: { days: Obj[] }) {
   if (!days.length) return null;
   const series = days.map((d) => num(d, 'netKobo') / 100);
   const W = 560, H = 200, pad = { l: 44, r: 10, t: 10, b: 24 };
@@ -77,16 +77,16 @@ export default function AnalyticsPanel() {
             <Tile label="Cancelled by an admin" value={String(num(orders, 'cancelledByAdmin'))} tone="bg-cream-2" />
             {methods.map(([k, v]) => <Tile key={k} label={k === 'pay_on_delivery' ? 'Pay on delivery orders' : k === 'paystack' ? 'Card / transfer orders' : k} value={String(typeof v === 'number' ? v : num(v, 'orders', 'count', 'placed'))} tone="bg-cream-2" />)}
           </div>
-          <section className="rounded-2xl bg-white p-5 shadow-card">
+          <section className="rounded-[26px] bg-white p-5 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
             <h2 className="mb-3 text-[15px] font-extrabold">Net sales per day</h2>
             {list(data.byDay).length ? <Chart days={list(data.byDay)} /> : <p className="text-sm text-muted">No sales in this period.</p>}
           </section>
           <div className="grid grid-cols-2 gap-6 max-[900px]:grid-cols-1">
-            <section className="rounded-2xl bg-white p-5 shadow-card">
+            <section className="rounded-[26px] bg-white p-5 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <h2 className="mb-2 text-[15px] font-extrabold">Top products</h2>
               {products.length ? products.map((p, i) => <p key={i} className={cn('flex justify-between gap-3 border-b border-dashed border-line py-1.5 text-sm last:border-0')}><span>{str(p, 'name')} <small className="text-muted">× {num(p, 'quantity')}</small></span><b>{kobo(num(p, 'valueKobo'))}</b></p>) : <p className="text-sm text-muted">None yet.</p>}
             </section>
-            <section className="rounded-2xl bg-white p-5 shadow-card">
+            <section className="rounded-[26px] bg-white p-5 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <h2 className="mb-2 text-[15px] font-extrabold">Top areas</h2>
               {areas.length ? areas.map((a, i) => <p key={i} className="flex justify-between gap-3 border-b border-dashed border-line py-1.5 text-sm last:border-0"><span>{str(a, 'area')} <small className="text-muted">{num(a, 'orders')} orders</small></span><b>{kobo(num(a, 'valueKobo'))}</b></p>) : <p className="text-sm text-muted">None yet.</p>}
             </section>

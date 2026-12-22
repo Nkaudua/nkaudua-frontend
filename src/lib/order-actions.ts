@@ -12,6 +12,7 @@ export interface CheckoutInput {
   email?: string; // guests only
   delivery: { phone: string; address: string; area: string; landmark?: string; description?: string };
   items: { productId: string; quantity: number }[];
+  marketItems?: { name: string; unit: string; quantity: number }[]; // market list: priced by the server
 }
 
 export type CheckoutResult = { orderId: string; payUrl?: string; paymentMissing?: boolean } | { error: string; newKey?: boolean };
@@ -30,7 +31,9 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   };
   if (!/^(0|\+234)\d{10}$/.test(delivery.phone)) return { error: 'Enter a phone number like 0803 123 4567.' };
   if (!delivery.address || !delivery.area) return { error: 'Fill in your address and area.' };
-  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50) return { error: 'Check your cart and try again.' };
+  const marketItems = (Array.isArray(input.marketItems) ? input.marketItems : []).map((m) => ({ name: text(m.name, 80), unit: text(m.unit, 30), quantity: Math.round(Number(m.quantity)) }));
+  if (marketItems.some((m) => !m.name || !m.unit || !(m.quantity >= 1 && m.quantity <= 1000)) || marketItems.length > 50) return { error: 'Check your market list items and try again.' };
+  if (!Array.isArray(input.items) || input.items.length > 50 || (!input.items.length && !marketItems.length)) return { error: 'Check your cart and try again.' };
   if (input.method !== 'paystack' && input.method !== 'pay_on_delivery') return { error: 'Choose how you will pay.' };
   if (!/^[\w-]{8,80}$/.test(input.key)) return { error: 'Please try again.' };
 
@@ -44,7 +47,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
       method: 'POST',
       token,
       headers: { 'Idempotency-Key': input.key, ...(signedIn ? {} : { 'X-Guest-Id': randomUUID() }) },
-      body: { paymentMethod: input.method, delivery, items: input.items.map((i) => ({ productId: String(i.productId), quantity: Math.round(Number(i.quantity)) })), ...(signedIn ? {} : { guest: { email } }) },
+      body: { paymentMethod: input.method, delivery, items: input.items.map((i) => ({ productId: String(i.productId), quantity: Math.round(Number(i.quantity)) })), ...(marketItems.length ? { marketItems } : {}), ...(signedIn ? {} : { guest: { email } }) },
     });
 
   let res = await request();

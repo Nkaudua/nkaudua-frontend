@@ -49,7 +49,7 @@ export default function ActivityPanel() {
       {!rows.length && !state.loading && !state.error ? <Empty>Nothing recorded for that filter.</Empty> : (
         <ul className="space-y-2">
           {rows.map((e, i) => (
-            <li key={i} className="rounded-2xl bg-white p-4 shadow-card">
+            <li key={i} className="rounded-[26px] bg-white p-4 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <p className="text-sm font-semibold">{str(e, 'summary') || `${str(e.actor, 'email')} ${str(e, 'action')}`}</p>
               <p className="mt-0.5 text-xs text-muted">{when(str(e, 'at'))} · {str(e, 'action')}</p>
             </li>

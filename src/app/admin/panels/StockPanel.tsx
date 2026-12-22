@@ -59,7 +59,7 @@ export default function StockPanel() {
       <p className="mb-3 text-sm text-muted">You get an email when a product drops to its low level and when it sells out. Leave the level empty to use the default.</p>
       <Note error={error} expired={expired} />
       {loading && !data ? <p className="text-muted">Loading...</p> : !items.length ? <Empty>{lowOnly ? 'Nothing is running low.' : 'No products yet.'}</Empty> : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
+        <div className="overflow-x-auto rounded-[26px] bg-white shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-cream text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">In stock</th><th className="px-4 py-3">Low level</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" /></tr></thead>
             <tbody>{items.map((it) => <Row key={`${str(it, 'productId', 'id')}-${num(it, 'available')}-${String(it.lowStockThreshold)}`} item={it} fallback={fallback} onSaved={reload} />)}</tbody>

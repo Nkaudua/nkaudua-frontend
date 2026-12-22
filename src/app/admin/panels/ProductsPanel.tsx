@@ -41,7 +41,7 @@ export default function ProductsPanel() {
       {form && <ProductForm product={form.product} onClose={close} onSaved={reload} />}
       <Note error={products.error || stock.error} expired={products.expired || stock.expired} />
       {products.loading && !products.data ? <p className="text-muted">Loading...</p> : !rows.length ? <Empty>No products yet. Add your first one.</Empty> : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
+        <div className="overflow-x-auto rounded-[26px] bg-white shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-cream text-xs uppercase tracking-wide text-muted">
               <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Stock</th><th className="px-4 py-3">In the shop</th><th className="px-4 py-3">Edit</th></tr>

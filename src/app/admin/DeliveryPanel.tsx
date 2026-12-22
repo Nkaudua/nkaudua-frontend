@@ -53,15 +53,15 @@ export default function DeliveryPanel() {
           </button>
         ))}
       </div>
-      {problem && <p role="alert" className="mb-3 rounded-xl bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
+      {problem && <p role="alert" className="mb-3 rounded-[20px] bg-accent-100 px-4 py-3 text-sm font-semibold">{problem}</p>}
       {rows === null ? (
-        <p className="rounded-2xl bg-white p-10 text-center text-muted shadow-card">Loading...</p>
+        <p className="rounded-[26px] bg-white p-10 text-center text-muted shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">Loading...</p>
       ) : !rows.length ? (
-        <p className="rounded-2xl bg-white p-10 text-center text-muted shadow-card">Nothing here.</p>
+        <p className="rounded-[26px] bg-white p-10 text-center text-muted shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">Nothing here.</p>
       ) : (
         <ul className="space-y-3">
           {rows.map((d) => (
-            <li key={d.orderId} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
+            <li key={d.orderId} className="flex flex-wrap items-center justify-between gap-3 rounded-[26px] bg-white p-4 shadow-[0_6px_24px_-12px_rgba(60,4,81,0.18)]">
               <span className="min-w-0">
                 <b className="block break-all text-sm">#{d.orderId}</b>
                 <span className="block text-sm">{[d.address, d.area].filter(Boolean).join(', ')}</span>

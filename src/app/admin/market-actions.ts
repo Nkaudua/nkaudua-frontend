@@ -3,37 +3,53 @@
 import { revalidatePath } from 'next/cache';
 import { DEFAULT_ROWS, type MarketRow } from '@/components/market/catalog';
 import { MARKET_GROUPS, unitsForGroup } from '@/components/market/items';
-import { isAdmin } from '@/lib/admin-auth';
-import { marketDb, toRow } from '@/lib/market-load';
+import { getToken, isAdmin } from '@/lib/admin-auth';
+import { api } from '@/lib/api';
+import { fromBackend, marketDb, toBackendPrices, toRow } from '@/lib/market-load';
 
-/* Admin-only reads and writes for the market list (Supabase table market_items). */
+/* Admin-only reads and writes for the market list. The list lives in the backend (/admin/market-items). */
 type Fail = { ok: false; error: string };
+type Item = { id: string; name: string; group: string; prices: Record<string, number | null> };
 
-const guard = async (): Promise<Fail | { ok: true; db: NonNullable<ReturnType<typeof marketDb>> }> => {
+const guard = async (): Promise<Fail | { ok: true; token: string }> => {
   if (!(await isAdmin())) return { ok: false, error: 'Your session has expired. Sign in again.' };
-  const db = marketDb();
-  return db ? { ok: true, db } : { ok: false, error: 'Supabase is not set up. Add SUPABASE_URL and SUPABASE_SECRET_KEY in the environment variables.' };
+  return { ok: true, token: (await getToken()) ?? '' };
 };
 
 const done = () => revalidatePath('/', 'layout');
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+async function fetchItems(token: string) {
+  const res = await api<{ items?: Item[] }>('/admin/market-items', { token });
+  return res.ok ? { ok: true as const, items: res.data.items ?? [] } : ({ ok: false, error: res.error } as Fail);
+}
 
 export async function listMarket(): Promise<{ ok: true; rows: MarketRow[]; saved: boolean } | Fail> {
   const g = await guard();
   if (!g.ok) return g;
-  const { data, error } = await g.db.from('market_items').select('name, group_id, prices').order('name');
-  if (error) return { ok: false, error: /market_items/.test(error.message) ? 'The market_items table is missing. Run the SQL from supabase/schema.sql in Supabase first.' : 'Could not load the market list. Try again.' };
-  return data.length ? { ok: true, rows: data.map(toRow), saved: true } : { ok: true, rows: DEFAULT_ROWS, saved: false };
+  const res = await fetchItems(g.token);
+  if (!res.ok) return res;
+  const rows = res.items.map(fromBackend).filter((r): r is MarketRow => Boolean(r));
+  return rows.length ? { ok: true, rows: rows.sort((a, b) => a.name.localeCompare(b.name)), saved: true } : { ok: true, rows: DEFAULT_ROWS, saved: false };
 }
 
-/* Copies the built-in list into the database so it can be edited. Only when the table is empty. */
+/* Fills an empty list: moves over what was saved in Supabase, or else the built-in list, in one call. */
 export async function useBuiltInList(): Promise<{ ok: true } | Fail> {
   const g = await guard();
   if (!g.ok) return g;
-  const { count, error } = await g.db.from('market_items').select('name', { count: 'exact', head: true });
-  if (error) return { ok: false, error: 'Could not reach the market_items table. Have you run the SQL?' };
-  if (count) return { ok: true };
-  const { error: e } = await g.db.from('market_items').insert(DEFAULT_ROWS.map((r) => ({ name: r.name, group_id: r.group, prices: r.prices })));
-  if (e) return { ok: false, error: 'Could not save the built-in list.' };
+  const existing = await fetchItems(g.token);
+  if (!existing.ok) return existing;
+  if (existing.items.length) return { ok: true };
+
+  let rows = DEFAULT_ROWS;
+  const db = marketDb();
+  if (db) {
+    const { data } = await db.from('market_items').select('name, group_id, prices').order('name');
+    if (data?.length) rows = data.map(toRow);
+  }
+  const items = rows.map((r) => ({ name: r.name, group: MARKET_GROUPS.find((x) => x.id === r.group)?.label ?? r.group, prices: r.prices }));
+  const res = await api('/admin/market-items/import', { method: 'POST', body: { pricesIn: 'naira', items }, token: g.token });
+  if (!res.ok) return { ok: false, error: res.error };
   done();
   return { ok: true };
 }
@@ -43,7 +59,8 @@ export async function saveMarketItem(input: { name: string; group: string; price
   if (!g.ok) return g;
   const name = String(input?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (name.length < 2) return { ok: false, error: 'Enter the item name.' };
-  if (!MARKET_GROUPS.some((x) => x.id === input.group)) return { ok: false, error: 'Choose a group.' };
+  const group = MARKET_GROUPS.find((x) => x.id === input.group);
+  if (!group) return { ok: false, error: 'Choose a group.' };
 
   const prices: Record<string, number> = {};
   for (const unit of unitsForGroup(input.group)) {
@@ -52,21 +69,27 @@ export async function saveMarketItem(input: { name: string; group: string; price
     if (v > 0) prices[unit] = v;
   }
 
-  // Same name in different capitals is the same item: keep the spelling already saved.
-  const { data: same, error: e1 } = await g.db.from('market_items').select('name').ilike('name', name.replace(/[%_\\]/g, '\\$&'));
-  if (e1) return { ok: false, error: 'Could not check the list. Try again.' };
-  const saveAs = same?.[0]?.name ?? name;
-  const { error } = await g.db.from('market_items').upsert({ name: saveAs, group_id: input.group, prices }, { onConflict: 'name' });
-  if (error) return { ok: false, error: 'Could not save. Try again.' };
+  const existing = await fetchItems(g.token);
+  if (!existing.ok) return existing;
+  const found = existing.items.find((x) => same(x.name, name));
+  const body = { name: found?.name ?? name, group: group.label, prices: toBackendPrices(prices) };
+  const res = found
+    ? await api(`/admin/market-items/${encodeURIComponent(found.id)}`, { method: 'PATCH', body: { ...body, active: true }, token: g.token })
+    : await api('/admin/market-items', { method: 'POST', body, token: g.token });
+  if (!res.ok) return { ok: false, error: res.error };
   done();
-  return { ok: true, row: { name: saveAs, group: input.group, prices } };
+  return { ok: true, row: { name: body.name, group: input.group, prices } };
 }
 
 export async function deleteMarketItem(name: string): Promise<{ ok: true } | Fail> {
   const g = await guard();
   if (!g.ok) return g;
-  const { error } = await g.db.from('market_items').delete().eq('name', String(name));
-  if (error) return { ok: false, error: 'Could not delete. Try again.' };
+  const existing = await fetchItems(g.token);
+  if (!existing.ok) return existing;
+  const found = existing.items.find((x) => same(x.name, String(name)));
+  if (!found) return { ok: true };
+  const res = await api(`/admin/market-items/${encodeURIComponent(found.id)}`, { method: 'DELETE', token: g.token });
+  if (!res.ok) return { ok: false, error: res.error };
   done();
   return { ok: true };
 }
