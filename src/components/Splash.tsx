@@ -47,7 +47,7 @@ export default function Splash() {
       </div>
       <p className="pb-9 text-center text-[12px] text-muted">
         Powered by
-        <b className="mt-0.5 block text-[17px] font-extrabold tracking-wide text-brand-700">YUDARA</b>
+        <Image src="/images/yudara-logo.png" alt="YUDARA" width={567} height={129} className="mx-auto mt-1.5 h-auto w-[104px]" />
       </p>
     </div>
   );
