@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             title="Log in to Ñkaudua"
             next={next}
             register
-            below={<>Just want to look around? <Link href="/shop" className="font-bold text-brand-700">Browse the shop</Link></>}
+            below={<>Just want to look around? <a href="/guest" className="font-bold text-brand-700">Continue as guest</a></>}
           />
         </div>
       </div>

@@ -22,8 +22,13 @@ const nextConfig: NextConfig = {
     return launched ? [] : { beforeFiles: [{ source: '/', destination: '/coming-soon', missing: locked }], afterFiles: [], fallback: [] };
   },
   async redirects() {
-    if (launched) return [];
-    return [{ source: '/:path((?!coming-soon|preview|_next|images|favicon\\.ico|icon\\.png|apple-icon\\.png).+)', destination: '/', permanent: false, missing: locked }];
+    /* First visit: the login page. Signed-in customers and people who chose "Continue as guest" (/guest) go straight in.
+       Before launch this applies on the staging address only: the live address still shows coming-soon. */
+    const entry = { source: '/', missing: [{ type: 'cookie' as const, key: 'nk_token' }, { type: 'cookie' as const, key: 'nk_guest' }], destination: '/login', permanent: false };
+    if (launched) return [entry];
+    return [
+      { ...entry, has: [staging] },
+      { source: '/:path((?!coming-soon|preview|_next|images|favicon\\.ico|icon\\.png|apple-icon\\.png).+)', destination: '/', permanent: false, missing: locked }];
   },
 };
 

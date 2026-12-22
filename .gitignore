@@ -8,3 +8,6 @@ next-env.d.ts
 
 # agent applications contain personal details
 /data/
+
+# reference video, not part of the site
+/public/images/vioce_order.mp4
