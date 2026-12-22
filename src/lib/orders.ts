@@ -3,6 +3,7 @@ export type PaymentMethod = 'paystack' | 'pay_on_delivery';
 
 export interface ApiOrder {
   id: string;
+  code?: string | null;
   status: string;
   total_kobo: number;
   created_at?: string;
@@ -38,6 +39,7 @@ export function stepsDone(order: string, delivery: string | null) {
 
 export interface OrderView {
   id: string;
+  code?: string; // the tracking number, like NK-4821356
   status: string;
   label: string;
   total: number;

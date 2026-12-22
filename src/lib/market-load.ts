@@ -23,13 +23,13 @@ export const toRow = (r: { name: string; group_id: string; prices: unknown }): M
 
 /* Backend items: prices in kobo, group by its name. Returns null for anything that does not fit. */
 export const fromBackend = (x: unknown): MarketRow | null => {
-  const o = x as { name?: unknown; group?: unknown; prices?: unknown; active?: unknown } | null;
+  const o = x as { id?: unknown; name?: unknown; group?: unknown; prices?: unknown; active?: unknown } | null;
   if (!o || typeof o.name !== 'string' || o.active === false) return null;
   const group = MARKET_GROUPS.find((g) => g.id === o.group || g.label.toLowerCase() === String(o.group).toLowerCase());
   if (!group) return null;
   const prices: Record<string, number> = {};
   if (o.prices && typeof o.prices === 'object') for (const [unit, v] of Object.entries(o.prices)) if (Number(v) > 0) prices[unit] = Math.round(Number(v) / 100);
-  return { name: o.name, group: group.id, prices };
+  return { id: typeof o.id === 'string' ? o.id : undefined, name: o.name, group: group.id, prices };
 };
 
 /* Naira per measurement -> kobo for the backend. */

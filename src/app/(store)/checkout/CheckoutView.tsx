@@ -3,14 +3,14 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import PaymentLogos from '@/components/PaymentLogos';
 import { useMarketCatalog } from '@/components/market/MarketCatalog';
 import { MARKET_SERVICE_FEE } from '@/components/market/prices';
 import { useCart } from '@/context/CartContext';
 import { cn, naira } from '@/lib/format';
-import { placeOrder, type CheckoutInput } from '@/lib/order-actions';
+import { placeOrder, quoteOrder, type CheckoutInput, type Quote } from '@/lib/order-actions';
 import type { PaymentMethod } from '@/lib/orders';
 
 const STEPS = ['Delivery', 'Payment', 'Confirm'];
@@ -47,7 +47,7 @@ function Stepper({ step }: { step: number }) {
 export default function CheckoutView({ signedInAs }: { signedInAs: string | null }) {
   const router = useRouter();
   const { ready, lines, subtotal, market, marketTotal, clear } = useCart();
-  const { priceFor } = useMarketCatalog();
+  const { priceFor, idFor } = useMarketCatalog();
   const unpriced = market.filter((m) => !m.unit || priceFor(m.name, m.unit) === undefined);
   const [form, setForm] = useState({ name: '', email: '', phone: '', area: '', address: '', landmark: '', notes: '' });
   const [payment, setPayment] = useState<PaymentMethod | ''>('paystack');
@@ -59,6 +59,24 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
   const deliveryDone = form.name.trim() && (signedInAs || /^\S+@\S+\.\S+$/.test(form.email.trim())) && /^(0|\+234)\d{10}$/.test(form.phone.replace(/\s+/g, '')) && form.address.trim() && form.area.trim();
   const step = deliveryDone ? 2 : 1;
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+
+  // The server's own total for market carts, once the delivery details are filled in.
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const cartKey = JSON.stringify([lines.map((l) => [l.id, l.qty]), market.map((m) => [m.name, m.unit, m.qty]), payment, form.phone, form.address, form.area, signedInAs ? '' : form.email]);
+  useEffect(() => {
+    setQuote(null);
+    if (!market.length || !deliveryDone || !payment || unpriced.length) return;
+    let live = true;
+    quoteOrder({
+      method: payment,
+      email: signedInAs ? undefined : form.email,
+      delivery: { phone: form.phone, address: form.address, area: form.area },
+      items: lines.map(({ id, qty }) => ({ productId: id, quantity: qty })),
+      marketItems: market.map((m) => ({ itemId: idFor(m.name), name: m.name, unit: m.unit ?? '', quantity: Math.min(100, m.qty) })),
+    }).then((q) => live && setQuote(q)).catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartKey]);
 
   if (!ready) return <div className="min-h-[50vh]" />;
 
@@ -94,7 +112,7 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
           email: signedInAs ? undefined : form.email,
           delivery: { phone: form.phone, address: form.address, area: form.area, landmark: form.landmark, description: [form.name && `Name: ${form.name}`, form.notes].filter(Boolean).join('. ') },
           items: lines.map(({ id, qty }) => ({ productId: id, quantity: qty })),
-          marketItems: market.map((m) => ({ name: m.name, unit: m.unit ?? '', quantity: m.qty })),
+          marketItems: market.map((m) => ({ itemId: idFor(m.name), name: m.name, unit: m.unit ?? '', quantity: Math.min(100, m.qty) })),
         };
         const fingerprint = JSON.stringify(input);
         if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
@@ -200,12 +218,13 @@ export default function CheckoutView({ signedInAs }: { signedInAs: string | null
         ))}
         {market.length > 0 && (
           <div className="border-b border-dashed border-line py-2.5 text-sm">
-            <div className="flex justify-between gap-3"><span className="font-semibold">Market list</span><b>{naira(marketTotal)}</b></div>
+            <div className="flex justify-between gap-3"><span className="font-semibold">Market list</span><b>{naira(quote ? quote.marketKobo / 100 : marketTotal)}</b></div>
             <p className="mt-0.5 text-[13px] text-muted">{market.map((m) => `${m.qty} ${m.unit ? `${m.unit.toLowerCase()} ` : ''}${m.name}`).join(', ')}</p>
           </div>
         )}
-        {market.length > 0 && <div className="flex justify-between border-b border-dashed border-line py-2.5 text-sm"><span className="font-semibold">Service fee</span><b>{naira(MARKET_SERVICE_FEE)}</b></div>}
-        <div className="flex justify-between border-t border-line pt-3 text-[19px] font-extrabold"><span>Total</span><span>{naira(subtotal + marketTotal + (market.length ? MARKET_SERVICE_FEE : 0))}</span></div>
+        {market.length > 0 && <div className="flex justify-between border-b border-dashed border-line py-2.5 text-sm"><span className="font-semibold">Service fee</span><b>{naira(quote ? quote.serviceKobo / 100 : MARKET_SERVICE_FEE)}</b></div>}
+        {quote && quote.deliveryKobo > 0 && <div className="flex justify-between border-b border-dashed border-line py-2.5 text-sm"><span className="font-semibold">Delivery</span><b>{naira(quote.deliveryKobo / 100)}</b></div>}
+        <div className="flex justify-between border-t border-line pt-3 text-[19px] font-extrabold"><span>Total</span><span>{naira(quote ? quote.totalKobo / 100 : subtotal + marketTotal + (market.length ? MARKET_SERVICE_FEE : 0))}</span></div>
         <p className="mt-2 text-[13px] text-muted">The final total is confirmed when you place your order.</p>
       </aside>
     </form>

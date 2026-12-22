@@ -18,6 +18,7 @@ interface Note {
   tone: Tone;
   icon: 'check' | 'clock' | 'truck' | 'x';
   total: number;
+  code?: string;
   date?: string;
 }
 
@@ -32,7 +33,7 @@ function describe(o: OrderView): Pick<Note, 'title' | 'text' | 'tone' | 'icon'> 
   return { title: 'Your order is confirmed', text: 'Thank you! We will let you know when it is on the way.', tone: 'good', icon: 'check' };
 }
 
-const fromList = (o: ApiOrder): OrderView => ({ id: o.id, status: o.status, label: o.status, total: o.total_kobo / 100, createdAt: o.created_at, delivery: null });
+const fromList = (o: ApiOrder): OrderView => ({ id: o.id, code: o.code ?? undefined, status: o.status, label: o.status, total: o.total_kobo / 100, createdAt: o.created_at, delivery: null });
 
 const ICONS = { check: Check, clock: Clock, truck: Truck, x: X };
 const TONES: Record<Tone, string> = { good: 'bg-brand-600', wait: 'bg-accent-500', bad: 'bg-danger' };
@@ -48,7 +49,7 @@ export default async function NotificationsPage() {
     .slice(0, 8);
   // Look up each order's delivery as well; if one fails, fall back to what the list already says.
   const views = await Promise.all(recent.map(async (o) => (await fetchOrder(o.id).catch(() => null)) ?? fromList(o)));
-  const notes: Note[] = views.map((o) => ({ id: o.id, total: o.total, date: o.createdAt, ...describe(o) }));
+  const notes: Note[] = views.map((o) => ({ id: o.id, code: o.code, total: o.total, date: o.createdAt, ...describe(o) }));
 
   return (
     <div className="container-ff py-12">
@@ -81,14 +82,14 @@ export default async function NotificationsPage() {
 
                 <div className="mt-3.5 rounded-xl bg-cream p-3">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Tracking number</p>
-                  <div className="mt-1.5"><CopyNumber value={n.id} /></div>
+                  <div className="mt-1.5"><CopyNumber value={n.code ?? n.id} /></div>
                   <div className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-2.5 text-sm">
                     <span className="text-muted">Total</span>
                     <b className="text-base">{naira(n.total)}</b>
                   </div>
                 </div>
 
-                <Link href={`/track?id=${encodeURIComponent(n.id)}`} className="btn-green mt-3.5 w-full">Track this order</Link>
+                <Link href={`/track?id=${encodeURIComponent(n.code ?? n.id)}`} className="btn-green mt-3.5 w-full">Track this order</Link>
               </li>
             );
           })}

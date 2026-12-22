@@ -4,6 +4,7 @@ import { CUSTOM_UNITS, MARKET_GROUPS, unitsForGroup } from './items';
 import { DEFAULT_PRICES } from './prices';
 
 export interface MarketRow {
+  id?: string; // the backend's id, used when ordering
   name: string;
   group: string; // a MARKET_GROUPS id
   prices: Record<string, number>; // measurement -> naira for one
@@ -11,7 +12,7 @@ export interface MarketRow {
 
 export interface Catalog {
   groups: { id: string; label: string; items: string[] }[];
-  byName: Record<string, { group: string; prices: Record<string, number> }>;
+  byName: Record<string, { id?: string; group: string; prices: Record<string, number> }>;
 }
 
 const key = (name: string) => name.trim().toLowerCase();
@@ -23,10 +24,11 @@ export function buildCatalog(rows: MarketRow[] | null): Catalog {
   const list = rows && rows.length ? rows : DEFAULT_ROWS;
   const groups = MARKET_GROUPS.map((g) => ({ id: g.id, label: g.label, items: list.filter((r) => r.group === g.id).map((r) => r.name) })).filter((g) => g.items.length);
   const byName: Catalog['byName'] = {};
-  for (const r of list) byName[key(r.name)] = { group: r.group, prices: r.prices };
+  for (const r of list) byName[key(r.name)] = { id: r.id, group: r.group, prices: r.prices };
   return { groups, byName };
 }
 
+export const catalogId = (c: Catalog, name: string) => c.byName[key(name)]?.id;
 export const catalogNames = (c: Catalog) => c.groups.flatMap((g) => g.items);
 export const catalogUnits = (c: Catalog, name: string) => {
   const group = c.byName[key(name)]?.group;
