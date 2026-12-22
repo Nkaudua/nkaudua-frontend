@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { customerLogin } from './actions';
 import EmailCodeForm from '@/components/EmailCodeForm';
 import Logo from '@/components/Logo';
+import Splash from '@/components/Splash';
 import { getUser } from '@/lib/admin-auth';
 
 export const metadata: Metadata = { title: 'Log In', robots: { index: false } };
@@ -13,6 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getUser()) redirect('/');
   return (
     <main className="flex min-h-screen flex-col bg-[#f0eef3]">
+      <Splash />
       <div className="mx-auto flex w-full max-w-[980px] flex-1 items-center justify-between gap-10 px-5 py-10 max-md:flex-col max-md:justify-center max-md:gap-6">
         <div className="max-w-[460px] max-md:text-center">
           <Logo size="lg" />
